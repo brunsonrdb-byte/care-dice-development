@@ -50,6 +50,7 @@ rules and values have not been intentionally changed.
 23. `ccf2655` - Record lifetime creature handle design
 24. `2df087b` - Record unique lifetime friend handle rule
 25. `73b73d7` - Record friend handle reuse after death
+26. `56f56a1` - Record account-level friend persistence
 
 ## Current Progress
 
@@ -88,6 +89,10 @@ rules and values have not been intentionally changed.
 - Friendships belong to the player account and persist when a creature dies.
   The next creature gets a new three-character handle, so the handle is
   separate from the stable account identity.
+- Require Google or Apple sign-in before a player starts. Exact provider
+  support is not yet selected.
+- Future ESP32 account access will need a different approach, likely linking
+  or pairing through the player's phone; this is not part of the current build.
 - The radar becomes a simple lobby showing friends who appear online. Initial
   presence may follow an open/logged-in game page; mobile backgrounding and
   stale-presence behavior still need design.
