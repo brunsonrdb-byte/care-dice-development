@@ -48,6 +48,7 @@ rules and values have not been intentionally changed.
 21. `f834e28` - Record group battle departure behavior
 22. `1114960` - Update recovery checkpoint history
 23. `ccf2655` - Record lifetime creature handle design
+24. `2df087b` - Record unique lifetime friend handle rule
 
 ## Current Progress
 
@@ -78,10 +79,12 @@ rules and values have not been intentionally changed.
 - On first setup, a player selects a creature and locks a three-character
   alphanumeric handle/friend code to that creature until its death.
 - The handle/friend code must be globally unique; if it is already taken, the
-  player chooses another. Whether a dead creature's code may be reused is
-  undecided.
+  player chooses another. It becomes available for reuse when that creature
+  dies.
 - With uppercase letters and digits there are 46,656 possible codes. A stable
   internal account ID may still be useful independently of this visible code.
+- Whether friendships persist to a player's next creature after death is
+  undecided.
 - The radar becomes a simple lobby showing friends who appear online. Initial
   presence may follow an open/logged-in game page; mobile backgrounding and
   stale-presence behavior still need design.
