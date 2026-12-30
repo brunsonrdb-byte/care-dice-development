@@ -41,6 +41,7 @@ rules and values have not been intentionally changed.
 14. `7585865` - Record turn-based multiplayer preference
 15. `32c44af` - Record asynchronous multiplayer requirement
 16. `7f2fff1` - Record persistent rivalry battle design
+17. `7339945` - Record deliberate 1v1 leave penalty
 
 ## Current Progress
 
@@ -64,6 +65,8 @@ rules and values have not been intentionally changed.
 - Updated 1v1 leave rule: deliberately leaving counts as a match loss and
   deducts 20% of that battle's XP reward. Saving/pausing due to signal or range
   loss has no penalty. Reward timing and rounding are undecided.
+- On a deliberate 1v1 leave, the rival wins and receives the normal win XP
+  reward.
 - The persistent 1v1 is intended to support ongoing rivalries, such as
   coworkers taking turns during breaks.
 - Preserve existing combat rules and keep a future ESP32 handheld client
