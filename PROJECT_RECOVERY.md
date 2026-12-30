@@ -52,6 +52,7 @@ rules and values have not been intentionally changed.
 25. `73b73d7` - Record friend handle reuse after death
 26. `56f56a1` - Record account-level friend persistence
 27. `7763c8f` - Record upfront social sign-in preference
+28. `88bba6f` - Update recovery checkpoint history
 
 ## Current Progress
 
@@ -78,7 +79,8 @@ rules and values have not been intentionally changed.
 - On a deliberate 1v1 leave, the rival wins and receives the normal win XP
   reward.
 - Friend discovery should start with private friend codes/invites, not public
-  matchmaking.
+  matchmaking. Looking up a code sends a friend request that the recipient can
+  accept or decline.
 - On first setup, a player selects a creature and locks a three-character
   alphanumeric handle/friend code to that creature until its death.
 - The handle/friend code must be globally unique; if it is already taken, the
