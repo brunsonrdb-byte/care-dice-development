@@ -40,6 +40,7 @@ rules and values have not been intentionally changed.
 13. `0486472` - Record multiplayer design goals
 14. `7585865` - Record turn-based multiplayer preference
 15. `32c44af` - Record asynchronous multiplayer requirement
+16. `7f2fff1` - Record persistent rivalry battle design
 
 ## Current Progress
 
@@ -59,8 +60,10 @@ rules and values have not been intentionally changed.
   suspended, the player may use another arcade game but cannot care for or
   repair the creature, or join another battle, unless they fully leave the
   saved duel.
-- Explicitly leaving a 1v1 should carry a small penalty; its exact form is
-  undecided. Leaving a multiplayer battle ends that battle without a penalty.
+- Leaving a multiplayer battle ends that battle without a penalty.
+- Updated 1v1 leave rule: deliberately leaving counts as a match loss and
+  deducts 20% of that battle's XP reward. Saving/pausing due to signal or range
+  loss has no penalty. Reward timing and rounding are undecided.
 - The persistent 1v1 is intended to support ongoing rivalries, such as
   coworkers taking turns during breaks.
 - Preserve existing combat rules and keep a future ESP32 handheld client
