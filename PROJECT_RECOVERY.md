@@ -51,6 +51,7 @@ rules and values have not been intentionally changed.
 24. `2df087b` - Record unique lifetime friend handle rule
 25. `73b73d7` - Record friend handle reuse after death
 26. `56f56a1` - Record account-level friend persistence
+27. `7763c8f` - Record upfront social sign-in preference
 
 ## Current Progress
 
