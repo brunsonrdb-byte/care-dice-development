@@ -46,6 +46,7 @@ rules and values have not been intentionally changed.
 19. `882fe0a` - Record phone-first shared server goal
 20. `1eff976` - Record friend lobby and group match goals
 21. `f834e28` - Record group battle departure behavior
+22. `1114960` - Update recovery checkpoint history
 
 ## Current Progress
 
@@ -73,6 +74,11 @@ rules and values have not been intentionally changed.
   reward.
 - Friend discovery should start with private friend codes/invites, not public
   matchmaking.
+- On first setup, a player selects a creature and locks a three-character
+  alphanumeric handle/friend code to that creature until its death.
+- Whether these short codes must be globally unique is undecided. With
+  uppercase letters and digits there are 46,656 possible codes, so a separate
+  stable account ID or invite code may be needed if the game grows.
 - The radar becomes a simple lobby showing friends who appear online. Initial
   presence may follow an open/logged-in game page; mobile backgrounding and
   stale-presence behavior still need design.
