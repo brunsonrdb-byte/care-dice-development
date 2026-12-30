@@ -42,6 +42,7 @@ rules and values have not been intentionally changed.
 15. `32c44af` - Record asynchronous multiplayer requirement
 16. `7f2fff1` - Record persistent rivalry battle design
 17. `7339945` - Record deliberate 1v1 leave penalty
+18. `f4d1175` - Record 1v1 forfeit win reward
 
 ## Current Progress
 
@@ -67,13 +68,18 @@ rules and values have not been intentionally changed.
   loss has no penalty. Reward timing and rounding are undecided.
 - On a deliberate 1v1 leave, the rival wins and receives the normal win XP
   reward.
+- Current build target: players use phones to access the game and connect to
+  one shared internet service for multiplayer.
+- Prefer a free hosting option; Render or a similar provider is under
+  consideration, but no provider or cost has been selected.
 - The persistent 1v1 is intended to support ongoing rivalries, such as
   coworkers taking turns during breaks.
 - Preserve existing combat rules and keep a future ESP32 handheld client
-  feasible. The asynchronous requirement supersedes the initial assumption
-  that both players must remain online together.
-- No backend, network protocol, hosting provider, cost, or implementation
-  decision has been made.
+  feasible, potentially connecting to the same service over Wi-Fi. Supporting
+  ESP32 hardware is a future constraint, not part of the current phone-first
+  build.
+- The backend technology, network protocol, hosting provider, and cost are
+  still undecided.
 - Keep combat rules separate from platform UI and networking so both phone
   and future handheld clients can resume the same saved battle. This is a
   design goal, not a finalized architecture.
