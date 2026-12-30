@@ -85,9 +85,10 @@ rules and values have not been intentionally changed.
 - After invited players accept a battle, open a battle chat lobby. Include a
   small floating chat control that can expand to a full-screen friend/general
   chat.
-- Do not keep saved chat records or transcripts for privacy. Whether to queue
-  messages temporarily for offline delivery is undecided; hosting/provider
-  request logging must also be checked.
+- Do not keep permanent saved chat records or transcripts for privacy. An
+  undelivered message may be queued temporarily and deleted after delivery.
+  The maximum queue time is undecided; hosting/provider request logging must
+  also be checked to avoid retaining message contents.
 - On first setup, a player selects a creature and locks a three-character
   alphanumeric handle/friend code to that creature until its death.
 - The handle/friend code must be globally unique; if it is already taken, the
