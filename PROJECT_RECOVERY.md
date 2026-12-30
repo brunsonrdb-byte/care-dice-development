@@ -47,6 +47,7 @@ rules and values have not been intentionally changed.
 20. `1eff976` - Record friend lobby and group match goals
 21. `f834e28` - Record group battle departure behavior
 22. `1114960` - Update recovery checkpoint history
+23. `ccf2655` - Record lifetime creature handle design
 
 ## Current Progress
 
@@ -76,9 +77,11 @@ rules and values have not been intentionally changed.
   matchmaking.
 - On first setup, a player selects a creature and locks a three-character
   alphanumeric handle/friend code to that creature until its death.
-- Whether these short codes must be globally unique is undecided. With
-  uppercase letters and digits there are 46,656 possible codes, so a separate
-  stable account ID or invite code may be needed if the game grows.
+- The handle/friend code must be globally unique; if it is already taken, the
+  player chooses another. Whether a dead creature's code may be reused is
+  undecided.
+- With uppercase letters and digits there are 46,656 possible codes. A stable
+  internal account ID may still be useful independently of this visible code.
 - The radar becomes a simple lobby showing friends who appear online. Initial
   presence may follow an open/logged-in game page; mobile backgrounding and
   stale-presence behavior still need design.
