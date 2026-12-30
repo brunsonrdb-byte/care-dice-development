@@ -59,6 +59,7 @@ history.
 29. `9bbd4d7` - Record phone-first chat privacy goals
 30. `d57cce2` - Record temporary offline chat delivery
 31. `dc950fa` - Record seven-day chat message expiry
+32. `3473a01` - Defer push notifications from phone launch
 
 ## Current Progress
 
@@ -102,7 +103,6 @@ history.
   dies.
 - With uppercase letters and digits there are 46,656 possible codes. A stable
   internal account ID may still be useful independently of this visible code.
-- Whether friendships persist to a player's next creature after death is
 - Friendships belong to the player account and persist when a creature dies.
   The next creature gets a new three-character handle, so the handle is
   separate from the stable account identity.
@@ -120,6 +120,13 @@ history.
   match; the remaining participants continue.
 - Current build target: players use phones to access the game and connect to
   one shared internet service for multiplayer.
+- Save architecture preference: keep the main creature/care/game save in the
+  phone's browser storage. The shared service should keep only multiplayer
+  data: stable account IDs, friends/requests, unique handle reservations,
+  lobby presence, persistent battle state/turns, and the temporary chat queue.
+- Google/Apple sign-in should recover the player account and friend list, not
+  automatically upload the full creature save. Losing a phone can lose that
+  local save until an export/backup option is designed.
 - Prefer a free hosting option; Render or a similar provider is under
   consideration, but no provider or cost has been selected.
 - The persistent 1v1 is intended to support ongoing rivalries, such as
@@ -130,6 +137,32 @@ history.
   still undecided.
 - Keep combat rules separate from phone UI and networking. Any future
   cross-platform reuse is a side benefit, not a current requirement.
+- Provider comparison checked against official pages on 2026-12-30:
+  - Supabase Free: $0; 50,000 monthly active users, 500 MB database, 5 GB
+    egress, 2 million Realtime messages, 200 peak connections, and 500,000
+    Edge Function invocations. Free projects pause after one week inactive
+    and do not include automatic database backups. Pro starts at $25/month.
+    Google and Apple sign-in are supported; Apple web OAuth secrets require
+    rotation every six months.
+  - Firebase Spark: $0 without a payment method; includes 50,000 monthly
+    active users, 1 GB Firestore, 50,000 reads/day, 20,000 writes/day, and
+    100 simultaneous Realtime Database connections. Deploying Cloud Functions
+    requires the Blaze billing plan, although it includes a no-cost invocation
+    quota.
+  - Render: static sites are free. Free web services spin down after 15
+    minutes idle and take about a minute to wake. Free Postgres expires after
+    30 days, so it is not suitable as the sole permanent battle database.
+- Provisional best fit for a small phone-first prototype: Supabase, because it
+  combines Postgres, OAuth, Realtime, and Edge Functions. This is a
+  recommendation only; no provider has been selected or configured.
+- Official comparison sources: [Supabase pricing](https://supabase.com/pricing),
+  [Supabase Realtime pricing](https://supabase.com/docs/guides/realtime/pricing),
+  [Supabase Edge Functions pricing](https://supabase.com/docs/guides/functions/pricing),
+  [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google),
+  [Supabase Apple sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple),
+  [Firebase pricing](https://firebase.google.com/pricing),
+  [Firebase Cloud Functions setup](https://firebase.google.com/docs/functions/get-started),
+  [Render free plan limits](https://render.com/docs/free).
 
 The recovery file will be kept current automatically as project milestones are
 completed.
