@@ -35,8 +35,21 @@ rules and values have not been intentionally changed.
 8. `27bbf9e` - Extract saving logic into storage.js
 9. `47f76bd` - Extract radar logic into social.js
 10. `f43ad76` - Extract controls into controls.js
+11. `6758bfb` - Add Care Dice project recovery file
 
-Latest commit: `f43ad76`
+## Current Progress
+
+- Added a browser-based combat regression harness under `tests/`.
+- The latest run passed 9 tests covering HP/die progression, die boundaries,
+  critical thresholds, grid composition, penalty effects/caps, safe tiles, and
+  initiative order including tie rerolls.
+- Run it by opening `http://127.0.0.1:4174/tests/combat-regression.html` while
+  the local preview server is running.
+- Fatal H-tile/permadeath behavior was not triggered by automated tests to
+  avoid destroying the current save.
+
+The recovery file will be kept current automatically as project milestones are
+completed.
 
 ## Protected Combat Rules
 
@@ -55,9 +68,11 @@ Do not change these rules until explicitly approved.
 
 ## Browser Testing Status
 
-A local preview was requested. Preview server startup and browser loading
-were blocked by orphaned processes on port 4173 and browser empty-response
-errors. No browser verification has been confirmed yet.
+The game was opened successfully at `http://127.0.0.1:4174/od91.html`.
+Manual smoke checks passed for startup, battle flow, radar scanning, save
+persistence after refresh, and repair care. A focused browser regression page
+is available at `http://127.0.0.1:4174/tests/combat-regression.html`; the latest
+run passed all 9 checks.
 
 ## Resume Instructions
 

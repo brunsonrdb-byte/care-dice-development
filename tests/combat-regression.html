@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Care Dice Combat Regression Tests</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; }
+    .pass { color: #087f23; }
+    .fail { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Care Dice Combat Regression Tests</h1>
+  <p id="summary">Running tests...</p>
+  <ol id="results"></ol>
+  <script src="../config.js"></script>
+  <script>
+    let battle = null;
+    let state = { logs: [] };
+    function log(message) { state.logs.push(message); }
+  </script>
+  <script src="../combat.js"></script>
+  <script src="combat-regression.js"></script>
+</body>
+</html>

@@ -350,7 +350,7 @@ async function executeExchange(attackerIdx, defenderIdx) {
   render(); await sleep(2000);
   if (sessionId !== battleSessionId || !battle) return;
 
-  if (dmg > RULES.CRIT_THRESHOLD && def.hp > 0) {
+  if (GameRules.isCriticalDamage(dmg) && def.hp > 0) {
     await runCritical(defenderIdx, dmg, () => finishAfterCrit(defenderIdx, def.hp));
     return;
   }
@@ -381,7 +381,7 @@ async function playerDefendNow() {
   if (sessionId !== battleSessionId || !battle) return;
 
   b.pendingAtk = null; b.pendingAttackerId = null;
-  if (dmg > RULES.CRIT_THRESHOLD && def.hp > 0) {
+  if (GameRules.isCriticalDamage(dmg) && def.hp > 0) {
     await runCritical(defIdx, dmg, () => finishAfterCrit(defIdx, def.hp));
     return;
   }

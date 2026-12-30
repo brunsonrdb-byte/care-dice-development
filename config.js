@@ -14,6 +14,7 @@ const GameRules = {
     return Math.min(RULES.MAX_DIE, RULES.START_DIE + Math.floor((clamped - 1) * 10 / 9));
   },
   xpForNextLevel(lv) { return 100 + (lv - 1) * 45; },
+  isCriticalDamage(damage) { return damage > RULES.CRIT_THRESHOLD; },
   rollDie(sides) { return 1 + Math.floor(Math.random() * sides); },
   createGrid() {
     const idx = Array.from({ length: 36 }, (_, i) => i);
