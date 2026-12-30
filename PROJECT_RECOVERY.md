@@ -56,7 +56,9 @@ history.
 26. `56f56a1` - Record account-level friend persistence
 27. `7763c8f` - Record upfront social sign-in preference
 28. `88bba6f` - Update recovery checkpoint history
-29. `d57cce2` - Record temporary offline chat delivery
+29. `9bbd4d7` - Record phone-first chat privacy goals
+30. `d57cce2` - Record temporary offline chat delivery
+31. `dc950fa` - Record seven-day chat message expiry
 
 ## Current Progress
 
@@ -111,7 +113,8 @@ history.
 - The radar becomes a simple lobby showing friends who appear online. Initial
   presence may follow an open/logged-in game page; mobile backgrounding and
   stale-presence behavior still need design.
-- Optional push notifications may tell a player when a friend responds.
+- Push notifications are not needed for the initial build; they can be
+  reconsidered later if wanted.
 - Group matches beyond 1v1 should be resumable on mobile until a player
   deliberately leaves, with no leave penalty. A leaver's creature exits the
   match; the remaining participants continue.
