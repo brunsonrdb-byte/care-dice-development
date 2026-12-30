@@ -39,6 +39,7 @@ rules and values have not been intentionally changed.
 12. `4295a8d` - Add focused combat regression tests
 13. `0486472` - Record multiplayer design goals
 14. `7585865` - Record turn-based multiplayer preference
+15. `32c44af` - Record asynchronous multiplayer requirement
 
 ## Current Progress
 
@@ -53,6 +54,15 @@ rules and values have not been intentionally changed.
 - Multiplayer brainstorming direction: asynchronous turn-based battles.
   Players can take their turns when available, leave the game, and resume
   later. Do not forfeit or kick a player just for being busy or offline.
+- Long-idle 1v1 battles remain resumable until someone explicitly leaves.
+- A saved 1v1 may be suspended when a player leaves range. While it is
+  suspended, the player may use another arcade game but cannot care for or
+  repair the creature, or join another battle, unless they fully leave the
+  saved duel.
+- Explicitly leaving a 1v1 should carry a small penalty; its exact form is
+  undecided. Leaving a multiplayer battle ends that battle without a penalty.
+- The persistent 1v1 is intended to support ongoing rivalries, such as
+  coworkers taking turns during breaks.
 - Preserve existing combat rules and keep a future ESP32 handheld client
   feasible. The asynchronous requirement supersedes the initial assumption
   that both players must remain online together.
