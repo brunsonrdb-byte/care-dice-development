@@ -36,6 +36,7 @@ rules and values have not been intentionally changed.
 9. `47f76bd` - Extract radar logic into social.js
 10. `f43ad76` - Extract controls into controls.js
 11. `6758bfb` - Add Care Dice project recovery file
+12. `4295a8d` - Add focused combat regression tests
 
 ## Current Progress
 
@@ -47,6 +48,13 @@ rules and values have not been intentionally changed.
   the local preview server is running.
 - Fatal H-tile/permadeath behavior was not triggered by automated tests to
   avoid destroying the current save.
+- Multiplayer brainstorming direction: start with live battles while both
+  players are online, and keep a future ESP32 handheld client feasible.
+- No backend, network protocol, hosting provider, cost, or implementation
+  decision has been made.
+- Keep combat rules separate from platform UI and networking so a future
+  handheld client can share the same battle service. This is a design goal,
+  not a finalized architecture.
 
 The recovery file will be kept current automatically as project milestones are
 completed.
