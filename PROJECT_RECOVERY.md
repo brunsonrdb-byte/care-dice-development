@@ -38,6 +38,7 @@ rules and values have not been intentionally changed.
 11. `6758bfb` - Add Care Dice project recovery file
 12. `4295a8d` - Add focused combat regression tests
 13. `0486472` - Record multiplayer design goals
+14. `7585865` - Record turn-based multiplayer preference
 
 ## Current Progress
 
@@ -49,14 +50,17 @@ rules and values have not been intentionally changed.
   the local preview server is running.
 - Fatal H-tile/permadeath behavior was not triggered by automated tests to
   avoid destroying the current save.
-- Multiplayer brainstorming direction: start with live battles while both
-  players are online, preserve the existing turn-based combat rules, and keep
-  a future ESP32 handheld client feasible.
+- Multiplayer brainstorming direction: asynchronous turn-based battles.
+  Players can take their turns when available, leave the game, and resume
+  later. Do not forfeit or kick a player just for being busy or offline.
+- Preserve existing combat rules and keep a future ESP32 handheld client
+  feasible. The asynchronous requirement supersedes the initial assumption
+  that both players must remain online together.
 - No backend, network protocol, hosting provider, cost, or implementation
   decision has been made.
-- Keep combat rules separate from platform UI and networking so a future
-  handheld client can share the same battle service. This is a design goal,
-  not a finalized architecture.
+- Keep combat rules separate from platform UI and networking so both phone
+  and future handheld clients can resume the same saved battle. This is a
+  design goal, not a finalized architecture.
 
 The recovery file will be kept current automatically as project milestones are
 completed.
