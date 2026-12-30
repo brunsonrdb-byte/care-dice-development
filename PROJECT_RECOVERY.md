@@ -43,6 +43,7 @@ rules and values have not been intentionally changed.
 16. `7f2fff1` - Record persistent rivalry battle design
 17. `7339945` - Record deliberate 1v1 leave penalty
 18. `f4d1175` - Record 1v1 forfeit win reward
+19. `882fe0a` - Record phone-first shared server goal
 
 ## Current Progress
 
@@ -68,6 +69,15 @@ rules and values have not been intentionally changed.
   loss has no penalty. Reward timing and rounding are undecided.
 - On a deliberate 1v1 leave, the rival wins and receives the normal win XP
   reward.
+- Friend discovery should start with private friend codes/invites, not public
+  matchmaking.
+- The radar becomes a simple lobby showing friends who appear online. Initial
+  presence may follow an open/logged-in game page; mobile backgrounding and
+  stale-presence behavior still need design.
+- Optional push notifications may tell a player when a friend responds.
+- Group matches beyond 1v1 should be resumable on mobile until a player
+  deliberately leaves, with no leave penalty. What happens to the remaining
+  participants when someone leaves is undecided.
 - Current build target: players use phones to access the game and connect to
   one shared internet service for multiplayer.
 - Prefer a free hosting option; Render or a similar provider is under
