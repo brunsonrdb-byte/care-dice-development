@@ -37,6 +37,7 @@ rules and values have not been intentionally changed.
 10. `f43ad76` - Extract controls into controls.js
 11. `6758bfb` - Add Care Dice project recovery file
 12. `4295a8d` - Add focused combat regression tests
+13. `0486472` - Record multiplayer design goals
 
 ## Current Progress
 
@@ -49,7 +50,8 @@ rules and values have not been intentionally changed.
 - Fatal H-tile/permadeath behavior was not triggered by automated tests to
   avoid destroying the current save.
 - Multiplayer brainstorming direction: start with live battles while both
-  players are online, and keep a future ESP32 handheld client feasible.
+  players are online, preserve the existing turn-based combat rules, and keep
+  a future ESP32 handheld client feasible.
 - No backend, network protocol, hosting provider, cost, or implementation
   decision has been made.
 - Keep combat rules separate from platform UI and networking so a future
