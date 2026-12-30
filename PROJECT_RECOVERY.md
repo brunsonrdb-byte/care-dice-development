@@ -72,7 +72,8 @@ rules and values have not been intentionally changed.
   suspended, the player may use another arcade game but cannot care for or
   repair the creature, or join another battle, unless they fully leave the
   saved duel.
-- Leaving a multiplayer battle ends that battle without a penalty.
+- Leaving a mobile group battle has no penalty; the leaver's creature exits and
+  the remaining participants continue.
 - Updated 1v1 leave rule: deliberately leaving counts as a match loss and
   deducts 20% of that battle's XP reward. Saving/pausing due to signal or range
   loss has no penalty. Reward timing and rounding are undecided.
@@ -81,6 +82,12 @@ rules and values have not been intentionally changed.
 - Friend discovery should start with private friend codes/invites, not public
   matchmaking. Looking up a code sends a friend request that the recipient can
   accept or decline.
+- After invited players accept a battle, open a battle chat lobby. Include a
+  small floating chat control that can expand to a full-screen friend/general
+  chat.
+- Do not keep saved chat records or transcripts for privacy. Whether to queue
+  messages temporarily for offline delivery is undecided; hosting/provider
+  request logging must also be checked.
 - On first setup, a player selects a creature and locks a three-character
   alphanumeric handle/friend code to that creature until its death.
 - The handle/friend code must be globally unique; if it is already taken, the
@@ -109,15 +116,12 @@ rules and values have not been intentionally changed.
   consideration, but no provider or cost has been selected.
 - The persistent 1v1 is intended to support ongoing rivalries, such as
   coworkers taking turns during breaks.
-- Preserve existing combat rules and keep a future ESP32 handheld client
-  feasible, potentially connecting to the same service over Wi-Fi. Supporting
-  ESP32 hardware is a future constraint, not part of the current phone-first
-  build.
+- Phone-based gameplay is the current focus. ESP32 compatibility is only a
+  future side note and should not drive current design choices.
 - The backend technology, network protocol, hosting provider, and cost are
   still undecided.
-- Keep combat rules separate from platform UI and networking so both phone
-  and future handheld clients can resume the same saved battle. This is a
-  design goal, not a finalized architecture.
+- Keep combat rules separate from phone UI and networking. Any future
+  cross-platform reuse is a side benefit, not a current requirement.
 
 The recovery file will be kept current automatically as project milestones are
 completed.
