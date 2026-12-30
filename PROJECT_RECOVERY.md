@@ -23,7 +23,10 @@ rules and values have not been intentionally changed.
 - `controls.js` - fixed button and control setup
 - `ui.js` - main render and UI output
 
-## Completed Git Commits
+## Selected Git Milestones
+
+This is a representative checkpoint list; use `git log` for the complete
+history.
 
 1. `fa75c41` - Initial Care Dice backup
 2. `2de84a2` - Extract CSS into styles.css
@@ -53,6 +56,7 @@ rules and values have not been intentionally changed.
 26. `56f56a1` - Record account-level friend persistence
 27. `7763c8f` - Record upfront social sign-in preference
 28. `88bba6f` - Update recovery checkpoint history
+29. `d57cce2` - Record temporary offline chat delivery
 
 ## Current Progress
 
@@ -86,9 +90,9 @@ rules and values have not been intentionally changed.
   small floating chat control that can expand to a full-screen friend/general
   chat.
 - Do not keep permanent saved chat records or transcripts for privacy. An
-  undelivered message may be queued temporarily and deleted after delivery.
-  The maximum queue time is undecided; hosting/provider request logging must
-  also be checked to avoid retaining message contents.
+  undelivered message may be queued temporarily, deleted after delivery, or
+  expire after seven days, whichever comes first. Hosting/provider request
+  logging must also be checked to avoid retaining message contents.
 - On first setup, a player selects a creature and locks a three-character
   alphanumeric handle/friend code to that creature until its death.
 - The handle/friend code must be globally unique; if it is already taken, the
