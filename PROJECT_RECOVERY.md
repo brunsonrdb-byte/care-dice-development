@@ -45,6 +45,7 @@ rules and values have not been intentionally changed.
 18. `f4d1175` - Record 1v1 forfeit win reward
 19. `882fe0a` - Record phone-first shared server goal
 20. `1eff976` - Record friend lobby and group match goals
+21. `f834e28` - Record group battle departure behavior
 
 ## Current Progress
 
