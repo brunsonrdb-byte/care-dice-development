@@ -49,6 +49,7 @@ rules and values have not been intentionally changed.
 22. `1114960` - Update recovery checkpoint history
 23. `ccf2655` - Record lifetime creature handle design
 24. `2df087b` - Record unique lifetime friend handle rule
+25. `73b73d7` - Record friend handle reuse after death
 
 ## Current Progress
 
@@ -84,7 +85,9 @@ rules and values have not been intentionally changed.
 - With uppercase letters and digits there are 46,656 possible codes. A stable
   internal account ID may still be useful independently of this visible code.
 - Whether friendships persist to a player's next creature after death is
-  undecided.
+- Friendships belong to the player account and persist when a creature dies.
+  The next creature gets a new three-character handle, so the handle is
+  separate from the stable account identity.
 - The radar becomes a simple lobby showing friends who appear online. Initial
   presence may follow an open/logged-in game page; mobile backgrounding and
   stale-presence behavior still need design.
