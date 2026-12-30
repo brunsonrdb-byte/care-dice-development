@@ -44,6 +44,7 @@ rules and values have not been intentionally changed.
 17. `7339945` - Record deliberate 1v1 leave penalty
 18. `f4d1175` - Record 1v1 forfeit win reward
 19. `882fe0a` - Record phone-first shared server goal
+20. `1eff976` - Record friend lobby and group match goals
 
 ## Current Progress
 
@@ -76,8 +77,8 @@ rules and values have not been intentionally changed.
   stale-presence behavior still need design.
 - Optional push notifications may tell a player when a friend responds.
 - Group matches beyond 1v1 should be resumable on mobile until a player
-  deliberately leaves, with no leave penalty. What happens to the remaining
-  participants when someone leaves is undecided.
+  deliberately leaves, with no leave penalty. A leaver's creature exits the
+  match; the remaining participants continue.
 - Current build target: players use phones to access the game and connect to
   one shared internet service for multiplayer.
 - Prefer a free hosting option; Render or a similar provider is under
