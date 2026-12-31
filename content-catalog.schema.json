@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Care Dice creature and background catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "pets", "backgrounds"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "./content-catalog.schema.json"
+    },
+    "pets": {
+      "type": "array",
+      "minItems": 30,
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/pet" }
+    },
+    "backgrounds": {
+      "type": "array",
+      "minItems": 60,
+      "maxItems": 60,
+      "items": { "$ref": "#/$defs/background" }
+    }
+  },
+  "$defs": {
+    "pet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "category", "core_design", "variants", "movement_type"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "category": {
+          "type": "string",
+          "enum": ["robot", "classic_pet", "plant", "wild_animal", "alien", "sea_creature"]
+        },
+        "core_design": { "type": "string", "minLength": 1 },
+        "variants": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "movement_type": {
+          "type": "string",
+          "enum": ["walk", "glide", "hop", "hang", "float", "swim"]
+        }
+      }
+    },
+    "background": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "biome", "description", "ground_y_ratio"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "biome": {
+          "type": "string",
+          "enum": ["indoors", "outdoors", "urban_scifi", "underwater", "space"]
+        },
+        "description": { "type": "string", "minLength": 1 },
+        "ground_y_ratio": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

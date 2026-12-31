@@ -15,8 +15,8 @@ $('sleepBtn').onpointercancel = clearSleepHold;
 $('sleepBtn').onpointerleave = clearSleepHold;
 
 $('devCallsignInp').onchange = e => { state.devCallsignOverride = String(e.target.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); SaveStore.save(state); render(); };
-$('navHangar').onclick = () => { if (busy) return; radarOpen = false; abortBattleToHangar(state.bot ? 'hangar' : 'picker', true); render(); };
-$('navRadar').onclick = () => { if (busy) return; if (!state.bot) return toast('Pick a robot first.'); abortBattleToHangar('hangar', true); peers = SimulatedProximityProvider.scan(); radarOpen = true; render(); };
+$('navHangar').onclick = () => { if (busy && isBattleActive()) return pauseBattleToHangar(); if (busy) return; radarOpen = false; abortBattleToHangar(state.bot ? 'hangar' : 'picker', true); render(); };
+$('navRadar').onclick = () => { if (busy && isBattleActive()) pauseBattleToHangar(); if (busy) return; if (!state.bot) return toast('Pick a robot first.'); abortBattleToHangar('hangar', true); peers = SimulatedProximityProvider.scan(); radarOpen = true; render(); };
 $('navPicker').onclick = () => { if (busy) return; radarOpen = false; abortBattleToHangar('picker', true); render(); };
 $('forceCritBtn').onclick = async () => {
   const btn = $('forceCritBtn');

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Care Dice Content Catalog Tests</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; }
+    .pass { color: #087f23; }
+    .fail { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Care Dice Content Catalog Tests</h1>
+  <p id="summary">Loading catalog...</p>
+  <ol id="results"></ol>
+  <script>
+    async function run() {
+      const summary = document.getElementById('summary');
+      const results = document.getElementById('results');
+      const response = await fetch('../content-catalog.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
+      const catalog = await response.json();
+      const categories = ['robot', 'classic_pet', 'plant', 'wild_animal', 'alien', 'sea_creature'];
+      const biomes = ['indoors', 'outdoors', 'urban_scifi', 'underwater', 'space'];
+      const checks = [
+        ['Catalog points to its editable JSON schema', catalog.$schema === './content-catalog.schema.json'],
+        ['Exactly 30 creature entries', Array.isArray(catalog.pets) && catalog.pets.length === 30],
+        ['Exactly 60 background scenes', Array.isArray(catalog.backgrounds) && catalog.backgrounds.length === 60],
+        ['Five creatures per category', categories.every(category => catalog.pets.filter(pet => pet.category === category).length === 5)],
+        ['Twelve scenes per biome', biomes.every(biome => catalog.backgrounds.filter(scene => scene.biome === biome).length === 12)],
+        ['Creature and scene IDs are unique', new Set(catalog.pets.map(pet => pet.id)).size === catalog.pets.length && new Set(catalog.backgrounds.map(scene => scene.id)).size === catalog.backgrounds.length],
+        ['Every creature has its required editable fields', catalog.pets.every(pet => pet.id && pet.name && categories.includes(pet.category) && pet.core_design && pet.movement_type)],
+        ['Every creature has three named variants', catalog.pets.every(pet => Array.isArray(pet.variants) && pet.variants.length === 3 && pet.variants.every(variant => typeof variant === 'string' && variant.trim()))],
+        ['Every scene has its required editable fields', catalog.backgrounds.every(scene => scene.id && scene.name && biomes.includes(scene.biome) && scene.description)],
+        ['Every background has a valid ground position', catalog.backgrounds.every(scene => Number.isFinite(scene.ground_y_ratio) && scene.ground_y_ratio >= 0 && scene.ground_y_ratio <= 1)]
+      ];
+      for (const [name, passed] of checks) {
+        const item = document.createElement('li');
+        item.className = passed ? 'pass' : 'fail';
+        item.textContent = `${passed ? 'PASS' : 'FAIL'} — ${name}`;
+        results.append(item);
+      }
+      const failed = checks.filter(([, passed]) => !passed).length;
+      summary.textContent = `${checks.length - failed} passed, ${failed} failed`;
+      summary.className = failed ? 'fail' : 'pass';
+    }
+
+    run().catch(error => {
+      const summary = document.getElementById('summary');
+      summary.textContent = `Catalog tests could not run: ${error.message}`;
+      summary.className = 'fail';
+    });
+  </script>
+</body>
+</html>

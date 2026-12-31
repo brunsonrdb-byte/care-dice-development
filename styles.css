@@ -111,7 +111,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
 /* Interactive Hangar World */
 .hangar-bay{
-  position:relative;flex:1;min-height:268px;border-radius:16px;overflow:hidden;
+  position:relative;flex:1;min-height:220px;border-radius:16px;overflow:hidden;
   border:1px solid rgba(125,211,252,.22);
   background:
     radial-gradient(circle at 50% 35%,rgba(56,189,248,.16),transparent 65%),
@@ -185,6 +185,22 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .picker-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .bot-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:12px}
 .bot-card svg{width:52px;height:52px}
+.pack-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.pack-tab{padding:5px 3px;font-size:8.5px}
+.pack-tab.selected{border-color:var(--cyan);background:rgba(56,189,248,.18);color:#fff}
+.care-overview{padding:6px 8px}
+.care-vitals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.care-vital{min-width:0}
+.care-vital>div:first-child{display:flex;justify-content:space-between;gap:3px;font-size:8px;color:var(--muted)}
+.care-vital b{font-size:8px;color:var(--text);font-variant-numeric:tabular-nums}
+.care-track{height:4px;margin-top:3px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.12)}
+.care-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--cyan),var(--green))}
+.care-fill.low{background:linear-gradient(90deg,var(--red),var(--amber))}
+.care-needs{margin-top:5px;font-size:8px;text-align:center;color:var(--green);font-weight:800;letter-spacing:.04em}
+.care-needs.due{color:var(--gold)}
+.hangar-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.hangar-actions button{min-width:0;padding:7px 4px;font-size:8px;line-height:1.2}
+.hangar-actions .resume-battle-btn{grid-column:1 / -1}
 
 /* Battle UI */
 .target-panel{
@@ -284,6 +300,20 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
 .peer-row{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .peer-row.selected{border-color:var(--green);background:rgba(16,185,129,.14)}
+.friend-code{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:5px}
+.friend-code input{width:100%;border:1px solid var(--edge);border-radius:9px;background:#07101c;padding:7px 8px;text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+.friend-code button{padding:7px 8px}
+.battle-actions{display:grid;grid-template-columns:.8fr 1.25fr 1fr;gap:5px;margin-top:auto}
+.battle-actions button{min-width:0;padding:7px 3px;font-size:8px}
+.chat-panel{position:absolute;left:7px;right:7px;bottom:7px;height:230px;z-index:20;border:1px solid var(--edge);border-radius:12px;background:rgba(3,8,18,.98);display:flex;flex-direction:column;padding:7px}
+.chat-head{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+.chat-head .pill{padding:3px 7px;font-size:9px}
+.chat-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:6px 2px;font-size:9.5px}
+.chat-log div{background:rgba(15,29,48,.82);border-radius:7px;padding:5px 6px}
+.chat-log .muted{background:none;padding:12px;text-align:center}
+.chat-send{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:5px}
+.chat-send input{width:100%;min-width:0;border:1px solid var(--edge);border-radius:8px;background:#07101c;padding:6px}
+.chat-send button{padding:6px}
 
 .death-card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 10px}
 .death-card svg{width:84px;height:84px;filter:grayscale(.75) contrast(1.1)}

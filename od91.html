@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Care Dice">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>ORBITAL DICE ROBOT — Handheld Sim</title>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -50,7 +57,7 @@
         <button id="resetBtn" class="danger" type="button">Factory Reset</button>
       </div>
       <p class="muted" style="margin:9px 0 0">
-        Simulated local link (no RF hardware). Dev callsign override does not alter a bot's permanent callsign in normal play.
+        Development multiplayer can use Supabase with real accounts. Local creature saves remain on this device; dev callsign override does not alter a bot's permanent callsign.
       </p>
     </div>
 
@@ -65,6 +72,9 @@
 </div>
 
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
 <script src="combat.js"></script>
 <script src="creatures.js"></script>
 <script src="storage.js"></script>
@@ -72,6 +82,13 @@
 <script src="controls.js"></script>
 <script src="care.js"></script>
 <script src="ui.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
 <script>
 const ClockProvider = {
   nowEpochMs() { return Date.now(); },
@@ -86,7 +103,12 @@ const ClockProvider = {
 
 let state = SaveStore.load();
 let view = !state.bot ? 'picker' : !state.bot.callsignLocked ? 'callsign' : !state.clock.configured ? 'clock' : 'hangar';
-let radarOpen = false, peers = [], selectedPeerIds = new Set(), pendingBotId = ROBOTS[0].id;
+let radarOpen = false, peers = [], selectedPeerIds = new Set(), pendingBotId = ROBOTS[0].id, pendingPackId = 'robots';
+let chatOpen = false, friendCodeDraft = '';
+let accountEmailDraft = '', accountPasswordDraft = '';
+let pendingMatches = [];
+let networkMatchId = null;
+let networkPollTimer = null;
 let draftCallsign = ['A', 'C', 'E'], draftHour = 12, draftMinute = 0;
 let battle = null, busy = false, critRollInFlight = false, battleSessionId = 0;
 let longPressTimer = null, activeSpinTimer = null, settleTimer = null;
@@ -113,6 +135,7 @@ function triggerPermadeath(reason) {
     reason,
     at: ClockProvider.nowEpochMs()
   };
+  state.activeBattle = null;
   state.bot = null;
   state.stats.permadeaths += 1;
   state.stats.losses += 1;
@@ -181,7 +204,7 @@ function startRoaming() {
 function spawnFx(kind) {
   const layer = document.querySelector('.fx-layer');
   if (!layer) return;
-  const colors = { clean:['#7dd3fc','#e0f2fe'], charge:['#fde047','#38bdf8'], oil:['#fb923c','#7c2d12'], repair:['#34d399','#fef08a'], hit:['#fb7185','#ffffff'] }[kind] || ['#fff'];
+  const colors = { clean:['#7dd3fc','#e0f2fe'], charge:['#fde047','#38bdf8'], oil:['#fb923c','#7c2d12'], repair:['#34d399','#fef08a'], play:['#f0abfc','#fde68a','#86efac'], hit:['#fb7185','#ffffff'] }[kind] || ['#fff'];
   for (let i = 0; i < 16; i++) {
     const p = document.createElement('span');
     p.className = 'particle';

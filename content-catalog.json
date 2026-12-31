@@ -1,0 +1,667 @@
+{
+  "$schema": "./content-catalog.schema.json",
+  "pets": [
+    {
+      "id": "bitbot",
+      "name": "BitBot",
+      "category": "robot",
+      "core_design": "Rounded CRT-monitor head with chunky boxy legs and an antenna",
+      "variants": ["Retro Beige (green phosphor face)", "Cyber Mint (cyan LED eyes)", "Burnt Toast (soot-stained with sparks)"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "meow_t9",
+      "name": "Meow-T9",
+      "category": "robot",
+      "core_design": "Clockwork wind-up kitten with a spinning brass key on its back",
+      "variants": ["Chrome Tabby", "Pastel Pink Plastic", "Steampunk Copper"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "roomba_pup",
+      "name": "Roomba-Pup",
+      "category": "robot",
+      "core_design": "Flat disc-vacuum body with floppy radar-dish ears and bumper nose",
+      "variants": ["Sleek Matte Black", "Warning-Tape Yellow", "Sticker-Bombed White"],
+      "movement_type": "glide"
+    },
+    {
+      "id": "cassette_critter",
+      "name": "Cassette-Critter",
+      "category": "robot",
+      "core_design": "Walking dual-reel audio cassette with stubby plug-in arms",
+      "variants": ["80s Neon Mixtape", "Clear-Shell Lo-Fi", "Dusty Bootleg"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "floppy_frog",
+      "name": "Floppy-Frog",
+      "category": "robot",
+      "core_design": "Square 3.5-inch floppy disk body that hops on springy feet",
+      "variants": ["Save-Blue", "Error-Red", "Translucent Purple"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "chonky_cat",
+      "name": "Chonky Cat",
+      "category": "classic_pet",
+      "core_design": "Ultra-round potato-shaped housecat with tiny stubby paws",
+      "variants": ["Calico Loaf", "Void (solid black with huge yellow eyes)", "Ginger Marmalade"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "noodle_pup",
+      "name": "Noodle Pup",
+      "category": "classic_pet",
+      "core_design": "Long, wiggly low-rider dog with oversized floppy ears",
+      "variants": ["Golden Sausage", "Spotted Dalmatian-Bean", "Fuzzy Corgi"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "pocket_hamster",
+      "name": "Pocket Hamster",
+      "category": "classic_pet",
+      "core_design": "Cheek-heavy puffball that bounces when it walks",
+      "variants": ["Cinnamon Roll", "Snowball White", "Tuxedo Black"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "boba_bunny",
+      "name": "Boba Bunny",
+      "category": "classic_pet",
+      "core_design": "Round rabbit whose tail looks like a tapioca pearl and ears droop heavily",
+      "variants": ["Taro Lavender", "Matcha Green", "Brown Sugar Cream"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "pebble_turtle",
+      "name": "Pebble Turtle",
+      "category": "classic_pet",
+      "core_design": "Tiny tortoise whose shell resembles a painted river stone or miniature mound",
+      "variants": ["Mossy Shell", "Painted Confetti", "Crystal-Back"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "sprout_buddy",
+      "name": "Sprout-Buddy",
+      "category": "plant",
+      "core_design": "Bulbous root body wearing a tiny terracotta pot like a diaper, leaf on head",
+      "variants": ["Cloversprout", "Variegated Pink Leaf", "Golden Autumn Leaf"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "shy_shroom",
+      "name": "Shy-Shroom",
+      "category": "plant",
+      "core_design": "Spotted toadstool cap that squishes down when scared or sleepy",
+      "variants": ["Classic Red-White", "Bioluminescent Blue", "Pastel Rainbow"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "prickle_puff",
+      "name": "Prickle-Puff",
+      "category": "plant",
+      "core_design": "Round desert cactus with a single flower hat and stubby arms",
+      "variants": ["Bunny-Ear Cactus", "Pink Blossom Crown", "Sun-Bleached Sage"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "bonsai_spirit",
+      "name": "Bonsai-Spirit",
+      "category": "plant",
+      "core_design": "Miniature gnarled tree creature with a tiny glowing lantern hanging from a branch",
+      "variants": ["Cherry Blossom", "Winter Pine", "Maple Fire"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "flytrap_bitey",
+      "name": "Flytrap-Bitey",
+      "category": "plant",
+      "core_design": "Goofy potted carnivorous plant with big cartoon googly eyes on its leaves",
+      "variants": ["Classic Snap", "Neon Purple Maw", "Tiny Sundew"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "dumpling_fox",
+      "name": "Dumpling Fox",
+      "category": "wild_animal",
+      "core_design": "Big-eared fennec-style fox curled around a massive fluffy tail",
+      "variants": ["Desert Cream", "Arctic Frost", "Nine-Tail Spirit"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "trash_bandit",
+      "name": "Trash-Bandit",
+      "category": "wild_animal",
+      "core_design": "Mischievous mini raccoon that constantly rubs its tiny hands together",
+      "variants": ["Classic Masked", "Albino Marshmallow", "Cyber-Visor"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "sleepy_sloth",
+      "name": "Sleepy Sloth",
+      "category": "wild_animal",
+      "core_design": "Fuzzy ball that hangs upside down from the top border of the screen",
+      "variants": ["Moss-Coat Green", "Cinnamon Fuzz", "Pajama-Striped"],
+      "movement_type": "hang"
+    },
+    {
+      "id": "bumble_bear",
+      "name": "Bumble-Bear",
+      "category": "wild_animal",
+      "core_design": "Chubby little bear cub with stubby rounded wings that buzz slowly",
+      "variants": ["Honey Gold", "Polar Mint", "Grizzly Mocha"],
+      "movement_type": "float"
+    },
+    {
+      "id": "quirk_frog",
+      "name": "Quirk-Frog",
+      "category": "wild_animal",
+      "core_design": "Wide-mouthed rain frog with a permanently unimpressed grumpy face",
+      "variants": ["Leaf Green", "Poison Dart Blue", "Strawberry Pink"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "gloop",
+      "name": "Gloop",
+      "category": "alien",
+      "core_design": "Translucent bouncy jelly slime with a single floating eyeball inside",
+      "variants": ["Lime Soda", "Galaxy Swirl (stars inside)", "Lava-Lamp Orange"],
+      "movement_type": "hop"
+    },
+    {
+      "id": "tri_eyed_fuzz",
+      "name": "Tri-Eyed Fuzz",
+      "category": "alien",
+      "core_design": "Floating spherical puffball with three blinking eyes and stubby antennae",
+      "variants": ["Lilac Mist", "Electric Yellow", "Pitch-Void"],
+      "movement_type": "float"
+    },
+    {
+      "id": "saucer_snail",
+      "name": "Saucer-Snail",
+      "category": "alien",
+      "core_design": "Tiny slug riding inside a miniature chrome UFO shell that hovers",
+      "variants": ["Mint Alien", "Area-51 Camo", "Disco-Ball Dome"],
+      "movement_type": "float"
+    },
+    {
+      "id": "moon_moth",
+      "name": "Moon-Moth",
+      "category": "alien",
+      "core_design": "Fluffy, four-winged cosmic insect with crescent-moon antenna tips",
+      "variants": ["Stardust Indigo", "Solar Flare Gold", "Pastel Nebula"],
+      "movement_type": "float"
+    },
+    {
+      "id": "zorg_imp",
+      "name": "Zorg-Imp",
+      "category": "alien",
+      "core_design": "Tiny horned gremlin wearing oversized boots and a crooked grin",
+      "variants": ["Retro-Green Martian", "Bubblegum Space-Imp", "Shadow-Blink"],
+      "movement_type": "walk"
+    },
+    {
+      "id": "pudgy_octopus",
+      "name": "Pudgy Octopus",
+      "category": "sea_creature",
+      "core_design": "Oversized round head with six tiny curling stubby tentacles",
+      "variants": ["Strawberry Coral", "Deep-Sea Glow", "Ink-Spot Black"],
+      "movement_type": "swim"
+    },
+    {
+      "id": "derp_axolotl",
+      "name": "Derp-Axolotl",
+      "category": "sea_creature",
+      "core_design": "Smiling pink salamander with big frilly external gills that wiggle",
+      "variants": ["Classic Pink", "Golden Albino", "Midnight Blue"],
+      "movement_type": "swim"
+    },
+    {
+      "id": "noodle_jelly",
+      "name": "Noodle-Jelly",
+      "category": "sea_creature",
+      "core_design": "Bell-shaped translucent jellyfish pulsing gently across the screen",
+      "variants": ["Neon Cyan", "Sunset Peach", "Ghost White"],
+      "movement_type": "swim"
+    },
+    {
+      "id": "tiny_puffer",
+      "name": "Tiny-Puffer",
+      "category": "sea_creature",
+      "core_design": "Grumpy little round fish that inflates into a spiked ball when poked",
+      "variants": ["Sunshine Yellow", "Checkerboard Blue", "Starry Night"],
+      "movement_type": "swim"
+    },
+    {
+      "id": "hermit_mug",
+      "name": "Hermit-Mug",
+      "category": "sea_creature",
+      "core_design": "Shy little crab using everyday tiny objects as a mobile shell",
+      "variants": ["Teacup Shell", "Seashell Spiral", "Soda-Cap Armor"],
+      "movement_type": "walk"
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "sunny_living_room",
+      "name": "Sunny Living Room",
+      "biome": "indoors",
+      "description": "Soft rug, window casting warm light beams, potted Monstera, distant bookshelf",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "retro_gamer_bedroom",
+      "name": "Retro Gamer Bedroom",
+      "biome": "indoors",
+      "description": "CRT TV glow, posters on wall, beanbag chair, pixel-art rug",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "cozy_kitchen_counter",
+      "name": "Cozy Kitchen Counter",
+      "biome": "indoors",
+      "description": "Checkered tile backsplash, tiny toaster, ceramic mug, sunlit windowsill",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "rainy_attic_loft",
+      "name": "Rainy Attic Loft",
+      "biome": "indoors",
+      "description": "Slanted wooden beams, fairy lights, round window with rain streaks outside",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "minimalist_zen_tatami",
+      "name": "Minimalist Zen Tatami",
+      "biome": "indoors",
+      "description": "Sliding shoji paper doors, low tea table, bamboo shadows moving slowly",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "bubble_bath_tile",
+      "name": "Bubble Bath Tile",
+      "biome": "indoors",
+      "description": "Pastel tiled wall, rubber duck on tub edge, rising gentle steam bubbles",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "greenhouse_sunroom",
+      "name": "Greenhouse Sunroom",
+      "biome": "indoors",
+      "description": "Glass roof panes, hanging trailing vines, terracotta pots on wooden shelves",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "library_nook",
+      "name": "Library Nook",
+      "biome": "indoors",
+      "description": "Floor-to-ceiling colorful bookshelves, warm banker's lamp, rolling wooden ladder",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "bakery_display",
+      "name": "Bakery Display",
+      "biome": "indoors",
+      "description": "Warm brick wall, hanging chalkboard menu, faint silhouettes of bread shelves",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "art_studio",
+      "name": "Art Studio",
+      "biome": "indoors",
+      "description": "Paint-splattered floorboards, wooden easel, jars of brushes, wide bright window",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "cozy_blanket_fort",
+      "name": "Cozy Blanket Fort",
+      "biome": "indoors",
+      "description": "Draped fairy-lit sheets overhead, plush pillows, warm flashlight glow",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "90s_arcade_corner",
+      "name": "90s Arcade Corner",
+      "biome": "indoors",
+      "description": "Dark patterned carpet, soft neon cabinet glow in background, prize shelf",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "sunny_meadow",
+      "name": "Sunny Meadow",
+      "biome": "outdoors",
+      "description": "Rolling bright green hills, tiny white daisies, fluffy drifting clouds",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "cherry_blossom_park",
+      "name": "Cherry Blossom Park",
+      "biome": "outdoors",
+      "description": "Pink sakura petals drifting diagonally, stone lantern, wooden bench",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "autumn_forest_floor",
+      "name": "Autumn Forest Floor",
+      "biome": "outdoors",
+      "description": "Warm orange and gold falling leaves, mossy log, amber sky gradient",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "snowy_pine_ridge",
+      "name": "Snowy Pine Ridge",
+      "biome": "outdoors",
+      "description": "Crisp white drifts, gentle snowfall, distant evergreen silhouettes, pale blue sky",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "sunset_beach",
+      "name": "Sunset Beach",
+      "biome": "outdoors",
+      "description": "Warm sandy foreground, gentle lapping turquoise waves, coral-pink horizon",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "campfire_clearing",
+      "name": "Campfire Clearing",
+      "biome": "outdoors",
+      "description": "Nighttime pine trees, crackling pixel campfire glow, fireflies floating",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "misty_bamboo_grove",
+      "name": "Misty Bamboo Grove",
+      "biome": "outdoors",
+      "description": "Tall pale-green stalks, soft morning fog near the ground, fallen leaves",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "desert_canyon_dusk",
+      "name": "Desert Canyon Dusk",
+      "biome": "outdoors",
+      "description": "Red sandstone arches, lone saguaro silhouette, purple-to-orange sky",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "lotus_pond",
+      "name": "Lotus Pond",
+      "biome": "outdoors",
+      "description": "Flat lily pads, pink lotus blossoms, calm reflective water surface, dragonflies",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "mushroom_glade",
+      "name": "Mushroom Glade",
+      "biome": "outdoors",
+      "description": "Giant pastel toadstool silhouettes in the back, soft dappled sunbeams",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "alpine_mountain_peak",
+      "name": "Alpine Mountain Peak",
+      "biome": "outdoors",
+      "description": "Wooden cliff railing, sprawling clouds below, crisp blue sky",
+      "ground_y_ratio": 0.75
+    },
+    {
+      "id": "lavender_field",
+      "name": "Lavender Field",
+      "biome": "outdoors",
+      "description": "Neat purple rows fading to the horizon, warm golden hour sunlight",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "cyberpunk_alley",
+      "name": "Cyberpunk Alley",
+      "biome": "urban_scifi",
+      "description": "Wet reflective pavement, soft cyan/magenta neon signs far in back, steam vents",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "cozy_rooftop_night",
+      "name": "Cozy Rooftop at Night",
+      "biome": "urban_scifi",
+      "description": "Brick ledge, AC unit, twinkling city skyline bokeh, starry sky",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "rainy_bus_stop",
+      "name": "Rainy Bus Stop",
+      "biome": "urban_scifi",
+      "description": "Glass shelter roof, glowing streetlamp, puddles rippling on the sidewalk",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "floating_sky_island",
+      "name": "Floating Sky Island",
+      "biome": "urban_scifi",
+      "description": "Grassy island edge suspended in blue sky, waterfalls spilling off the side",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "steampunk_workshop",
+      "name": "Steampunk Workshop",
+      "biome": "urban_scifi",
+      "description": "Brass pipes, slow-turning background gears, warm amber gaslamp light",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "futuristic_bio_dome",
+      "name": "Futuristic Bio-Dome",
+      "biome": "urban_scifi",
+      "description": "White hexagonal curved walls, hydroponic glowing plant strips",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "train_car_window",
+      "name": "Train Car Window",
+      "biome": "urban_scifi",
+      "description": "Plush bench foreground, passing countryside/mountain silhouettes outside",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "synthwave_grid",
+      "name": "Synthwave Grid",
+      "biome": "urban_scifi",
+      "description": "Classic purple-to-pink horizon, wireframe grid floor, striped retro sun",
+      "ground_y_ratio": 0.72
+    },
+    {
+      "id": "toy_block_city",
+      "name": "Toy Block City",
+      "biome": "urban_scifi",
+      "description": "Oversized primary-colored wooden blocks stacked like skyscrapers",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "junkyard_scrap_pile",
+      "name": "Junkyard Scrap Pile",
+      "biome": "urban_scifi",
+      "description": "Stacked old monitors, coiled wires, warm orange sunset sky",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "vaporwave_mall",
+      "name": "Vaporwave Mall",
+      "biome": "urban_scifi",
+      "description": "Pastel marble floor, plastic palm tree silhouettes, pink/teal sky dome",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "clocktower_interior",
+      "name": "Clocktower Interior",
+      "biome": "urban_scifi",
+      "description": "Giant circular window showing the moon, slow-ticking gear silhouettes",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "sunny_coral_reef",
+      "name": "Sunny Coral Reef",
+      "biome": "underwater",
+      "description": "Bright turquoise water, soft pink/orange coral arches, dancing caustic light rays",
+      "ground_y_ratio": 0.82
+    },
+    {
+      "id": "deep_kelp_forest",
+      "name": "Deep Kelp Forest",
+      "biome": "underwater",
+      "description": "Tall swaying dark-green kelp fronds, teal shadows, slow rising bubbles",
+      "ground_y_ratio": 0.82
+    },
+    {
+      "id": "sunken_pirate_ship",
+      "name": "Sunken Pirate Ship",
+      "biome": "underwater",
+      "description": "Broken wooden deck timbers, faint treasure chest outline, sandy seabed",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "abyssal_trench",
+      "name": "Abyssal Trench",
+      "biome": "underwater",
+      "description": "Deep indigo void, tiny drifting glowing plankton specks, hydrothermal vent glow",
+      "ground_y_ratio": 0.84
+    },
+    {
+      "id": "tidepool_shallows",
+      "name": "Tidepool Shallows",
+      "biome": "underwater",
+      "description": "Smooth pebbles, sea anemones, bright sunlit ripples just above",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "undersea_ruin",
+      "name": "Undersea Ruin",
+      "biome": "underwater",
+      "description": "Mossy marble columns, cracked mosaic floor, sunbeams piercing through",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "bubblegum_reef",
+      "name": "Bubblegum Reef",
+      "biome": "underwater",
+      "description": "Stylized pastel-pink coral, iridescent pearl shells, dreamy aqua water",
+      "ground_y_ratio": 0.82
+    },
+    {
+      "id": "frozen_iceberg_underneath",
+      "name": "Frozen Iceberg Underneath",
+      "biome": "underwater",
+      "description": "Pale blue crystalline ice ceiling, shafts of cold light, dark blue depth",
+      "ground_y_ratio": 0.85
+    },
+    {
+      "id": "glowing_cavern_pool",
+      "name": "Glowing Cavern Pool",
+      "biome": "underwater",
+      "description": "Bioluminescent blue mushrooms lining cave walls, mirror-still water",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "koi_garden_bridge",
+      "name": "Koi Garden Bridge",
+      "biome": "underwater",
+      "description": "Looking across stepping stones, arched red bridge silhouette overhead",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "submarine_porthole",
+      "name": "Submarine Porthole",
+      "biome": "underwater",
+      "description": "Curved riveted metal interior looking out into swirling deep ocean",
+      "ground_y_ratio": 0.82
+    },
+    {
+      "id": "pearl_oyster_bed",
+      "name": "Pearl Oyster Bed",
+      "biome": "underwater",
+      "description": "Soft pale sand, giant open shells, shimmering underwater haze",
+      "ground_y_ratio": 0.82
+    },
+    {
+      "id": "cratered_moon_surface",
+      "name": "Cratered Moon Surface",
+      "biome": "space",
+      "description": "Pale gray dust, low-gravity craters, Earth hanging small in a black sky",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "mars_outpost",
+      "name": "Mars Outpost",
+      "biome": "space",
+      "description": "Dusty rust-red sand, distant domed habitats, butterscotch sky",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "saturn_ring_vista",
+      "name": "Saturn Ring Vista",
+      "biome": "space",
+      "description": "Floating rocky asteroid ledge, massive golden ringed planet dominating the sky",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "spaceship_bridge",
+      "name": "Spaceship Bridge",
+      "biome": "space",
+      "description": "Sleek curved window bay, blinking console lights below, streaking stars outside",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "nebula_cloudscape",
+      "name": "Nebula Cloudscape",
+      "biome": "space",
+      "description": "Dreamy swirling violet, magenta, and gold gas clouds with tiny sparkling stars",
+      "ground_y_ratio": 0.82
+    },
+    {
+      "id": "asteroid_belt",
+      "name": "Asteroid Belt",
+      "biome": "space",
+      "description": "Tumbling flat-shaded rock platforms drifting past each other in deep navy space",
+      "ground_y_ratio": 0.8
+    },
+    {
+      "id": "comet_tail_ride",
+      "name": "Comet Tail Ride",
+      "biome": "space",
+      "description": "Glowing icy ridge streaking forward with luminous blue particle trails behind",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "binary_sunset_planet",
+      "name": "Binary Sunset Planet",
+      "biome": "space",
+      "description": "Alien teal grass foreground, twin glowing suns dipping below purple dunes",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "starlight_glass_conservatory",
+      "name": "Starlight Glass Conservatory",
+      "biome": "space",
+      "description": "Ornate space-station dome filled with glowing zero-G plants",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "orbiting_satellite_dish",
+      "name": "Orbiting Satellite Dish",
+      "biome": "space",
+      "description": "Flat metallic solar-panel floor, curved glowing blue atmosphere horizon below",
+      "ground_y_ratio": 0.78
+    },
+    {
+      "id": "candy_colored_alien_world",
+      "name": "Candy-Colored Alien World",
+      "biome": "space",
+      "description": "Pastel mint ground, floating ringed crystals, cotton-candy sky",
+      "ground_y_ratio": 0.76
+    },
+    {
+      "id": "edge_of_a_black_hole",
+      "name": "Edge of a Black Hole",
+      "biome": "space",
+      "description": "Minimal dark foreground rock, warm amber accretion disk swirling in the distance",
+      "ground_y_ratio": 0.8
+    }
+  ]
+}

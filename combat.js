@@ -9,9 +9,103 @@ function abortBattleToHangar(nextView = 'hangar', clearPeers = false) {
   critRollInFlight = false;
   if (activeSpinTimer) { clearInterval(activeSpinTimer); activeSpinTimer = null; }
   if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
-  battle = null; busy = false; view = nextView;
+  battle = null; busy = false; view = nextView; chatOpen = false;
+  if (networkPollTimer) { clearInterval(networkPollTimer); networkPollTimer = null; }
   if (clearPeers) { selectedPeerIds.clear(); peers = []; }
   resetActorPos();
+}
+
+function persistBattleSnapshot() {
+  if (!battle) return;
+  state.activeBattle = {
+    savedAt: ClockProvider.nowEpochMs(),
+    battle: JSON.parse(JSON.stringify(battle))
+  };
+  SaveStore.save(state);
+}
+
+function pauseBattleToHangar() {
+  if (!battle) return;
+  const now = ClockProvider.nowEpochMs();
+  const playerP = battle.participants.find(p => p.isPlayer);
+  if (playerP) syncPlayerBackToBot(playerP, now);
+  state.activeBattle = {
+    savedAt: now,
+    battle: JSON.parse(JSON.stringify(battle))
+  };
+  battleSessionId += 1;
+  critRollInFlight = false;
+  if (activeSpinTimer) { clearInterval(activeSpinTimer); activeSpinTimer = null; }
+  if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
+  battle = null; busy = false; view = 'hangar'; chatOpen = false;
+  EphemeralChatLobby.clear();
+  selectedPeerIds.clear(); peers = [];
+  resetActorPos();
+  SaveStore.save(state);
+  toast('Battle paused—no forfeit or XP penalty.', 2600);
+  render();
+}
+
+function resumeSavedBattle() {
+  if (!state.activeBattle?.battle) return;
+  battle = state.activeBattle.battle;
+  state.activeBattle = null;
+  if (battle.serverMatchId) {
+    const matchId = battle.serverMatchId;
+    SaveStore.save(state);
+    openNetworkMatch(matchId);
+    return;
+  }
+  if (battle.critical?.continueTurn) {
+    const critical = battle.critical;
+    critical.afterCrit = () => {
+      const target = battle?.participants.find(p => p.id === critical.targetId);
+      return finishAfterCrit(critical.targetIdx, target?.hp ?? 0);
+    };
+  }
+  battleSessionId += 1;
+  busy = false;
+  critRollInFlight = false;
+  radarOpen = false;
+  view = 'battle';
+  SaveStore.save(state);
+  render();
+  if (!battle.critical && battle.phase !== 'await_player_def') driveBattleLoop();
+  toast('Saved battle resumed.', 1800);
+}
+
+async function deliberatelyLeaveBattle() {
+  if (!battle) return;
+  if (battle.serverMatchId) {
+    try {
+      await CareDiceNetwork.leaveMatch(battle.serverMatchId, battle.serverTurnVersion);
+      toast('Match forfeited: -11 XP.', 2800);
+      state.stats.losses += 1;
+      state.stats.brawls += 1;
+      state.stats.streak = 0;
+      adjustXp(-11, 'deliberate 1v1 leave');
+      state.activeBattle = null;
+      abortBattleToHangar('hangar', true);
+      render();
+    } catch (err) {
+      toast(err.message || 'Could not leave match.', 2600);
+    }
+    return;
+  }
+  const isOneVOne = battle.participants.filter(p => p.alive).length === 2;
+  if (isOneVOne) {
+    state.stats.losses += 1;
+    state.stats.brawls += 1;
+    state.stats.streak = 0;
+    const penalty = Math.ceil(RULES.WIN_XP_REWARD * 0.20);
+    adjustXp(-penalty, 'deliberate 1v1 leave');
+  } else {
+    log('Creature left group battle; remaining participants continue.');
+  }
+  state.activeBattle = null;
+  toast(isOneVOne ? `Match left: -${Math.ceil(RULES.WIN_XP_REWARD * 0.20)} XP` : 'Creature left the group battle.', 2800);
+  abortBattleToHangar('hangar', true);
+  render();
 }
 
 async function sendInvitesAndStart() {
@@ -19,6 +113,24 @@ async function sendInvitesAndStart() {
   if (!bot || busy) return;
   const chosen = peers.filter(p => selectedPeerIds.has(p.id) && p.available);
   if (!chosen.length) return toast('Select at least 1 available bot.');
+
+  if (CareDiceNetwork.enabled()) {
+    if (chosen.length !== 1) return toast('Development multiplayer starts one friend at a time.');
+    busy = true;
+    render();
+    try {
+      const matchId = await CareDiceNetwork.createInvite(chosen[0].id, bot);
+      busy = false;
+      selectedPeerIds.clear();
+      render();
+      toast(`Invite sent. Match ${matchId.slice(0, 8)} is waiting for acceptance.`, 3200);
+    } catch (err) {
+      busy = false;
+      render();
+      toast(err.message || 'Could not send invite.', 2800);
+    }
+    return;
+  }
 
   busy = true;
   for (const p of chosen) p.rsvp = 'PENDING';
@@ -62,13 +174,169 @@ async function sendInvitesAndStart() {
     ticker: [`LOCKED ${participants.length}P`, `ORDER: ${participants.map(p => p.handle).join('>')}`, `TURN: ${participants[0].handle}`]
   };
   radarOpen = false; view = 'battle';
+  chatOpen = false;
+  EphemeralChatLobby.clear();
   state.bot.lastTickAt = ClockProvider.nowEpochMs(); SaveStore.save(state);
   log(`Multi-brawl locked (${participants.map(p => p.handle).join(', ')}).`);
+  persistBattleSnapshot();
   render();
   await driveBattleLoop();
 }
 
 function pushTicker(line) { if (!battle) return; battle.ticker.push(line); if (battle.ticker.length > 3) battle.ticker.shift(); }
+
+function reconcileNetworkSnapshot(snapshot) {
+  if (!snapshot?.participants || !snapshot.match_id) return false;
+  const ownUserId = CareDiceNetwork.enabled()
+    ? window.CareDiceSupabase.currentUser()?.id
+    : null;
+  if (!ownUserId) return false;
+
+  const own = snapshot.participants.find(p => p.user_id === ownUserId);
+  const opponent = snapshot.participants.find(p => p.user_id !== ownUserId);
+  if (!own || !opponent) return false;
+
+  const ownProfile = own.battle_profile;
+  const opponentProfile = opponent;
+  if (!ownProfile) return false;
+
+  const ownHp = clampHp(Number(ownProfile.hp || 1), GameRules.maxHpForLevel(Number(ownProfile.level || 1)));
+  const opponentLevel = Number(opponentProfile.level || 1);
+  const opponentGrid = opponentProfile.grid || [];
+  const opponentUsed = opponentProfile.used_tiles || [];
+
+  const ownGrid = ownProfile.grid || state.bot?.grid || [];
+  const ownUsed = ownProfile.used_tiles || state.bot?.disabledTiles || [];
+
+  battleSessionId += 1;
+  battle = {
+    serverMatchId: snapshot.match_id,
+    serverTurnVersion: Number(snapshot.turn_version || 0),
+    serverPhase: snapshot.battle_state?.phase || 'await_attack',
+    participants: [
+      {
+        id: 'player',
+        userId: ownUserId,
+        handle: own.handle,
+        level: Number(ownProfile.level || 1),
+        isPlayer: true,
+        hp: ownHp,
+        maxHp: GameRules.maxHpForLevel(Number(ownProfile.level || 1)),
+        atkPen: Number(ownProfile.atk_pen || 0),
+        defPen: Number(ownProfile.def_pen || 0),
+        grid: ownGrid,
+        usedTiles: ownUsed,
+        alive: snapshot.status === 'active'
+      },
+      {
+        id: opponent.user_id,
+        userId: opponent.user_id,
+        handle: opponent.handle,
+        level: opponentLevel,
+        isPlayer: false,
+        hp: clampHp(Number(opponentProfile.hp || 1), GameRules.maxHpForLevel(opponentLevel)),
+        maxHp: GameRules.maxHpForLevel(opponentLevel),
+        atkPen: Number(opponentProfile.atk_pen || 0),
+        defPen: Number(opponentProfile.def_pen || 0),
+        grid: opponentGrid,
+        usedTiles: opponentUsed,
+        alive: snapshot.status === 'active'
+      }
+    ],
+    turnIdx: snapshot.current_turn_user_id === ownUserId ? 0 : 1,
+    targetId: snapshot.current_turn_user_id === ownUserId ? opponent.user_id : 'player',
+    phase: snapshot.battle_state?.phase === 'await_defense' && snapshot.current_turn_user_id === ownUserId
+      ? 'await_player_def'
+      : snapshot.battle_state?.phase === 'await_defense'
+        ? 'ready'
+        : 'ready',
+    pendingAtk: snapshot.battle_state?.pending_attack || null,
+    pendingAttackerId: snapshot.battle_state?.pending_attacker_user_id || null,
+    activePair: {
+      atkHandle: snapshot.current_turn_user_id === ownUserId ? own.handle : opponent.handle,
+      defHandle: snapshot.current_turn_user_id === ownUserId ? opponent.handle : own.handle
+    },
+    critical: null,
+    lastAtk: snapshot.battle_state?.pending_attack || '-',
+    lastDef: '-',
+    ticker: [`SYNCED MATCH ${snapshot.match_id.slice(0, 8)}`, `TURN ${snapshot.turn_version}`, `PHASE ${snapshot.battle_state?.phase || 'ready'}`]
+  };
+
+  const phase = snapshot.battle_state?.phase;
+  if (phase === 'await_critical_roll') {
+    const rollerId = snapshot.critical_grid_user_id;
+    const roller = snapshot.participants.find(p => p.user_id === rollerId);
+    const rollerIdx = rollerId === ownUserId ? 0 : 1;
+    battle.turnIdx = rollerIdx;
+    battle.phase = 'await_critical';
+    battle.critical = {
+      targetIdx: rollerIdx,
+      targetId: rollerIdx === 0 ? 'player' : rollerId,
+      handle: roller?.handle || '--',
+      isPlayer: rollerId === ownUserId,
+      damage: Number(snapshot.battle_state?.pending_damage || 0),
+      col: null,
+      row: null,
+      tile: null,
+      stage: rollerId === ownUserId ? 'await_network_roll' : 'waiting_network_roll',
+      axis: null,
+      resolved: false,
+      effectApplied: false,
+      continueTurn: true,
+      afterCrit: null
+    };
+  }
+
+  state.bot.hp = ownProfile.hp;
+  state.bot.atkPenalty = Number(ownProfile.atk_pen || 0);
+  state.bot.defPenalty = Number(ownProfile.def_pen || 0);
+  state.bot.disabledTiles = ownUsed;
+  state.bot.lastTickAt = ClockProvider.nowEpochMs();
+  SaveStore.save(state);
+  radarOpen = false;
+  view = 'battle';
+  busy = false;
+  chatOpen = false;
+  persistBattleSnapshot();
+  startNetworkPolling(snapshot.match_id);
+  render();
+  return true;
+}
+
+async function openNetworkMatch(matchId) {
+  if (!matchId || !CareDiceNetwork.enabled()) return toast('Sign in to open multiplayer matches.');
+  busy = true;
+  render();
+  try {
+    const snapshot = await CareDiceNetwork.getSnapshot(matchId);
+    networkMatchId = matchId;
+    reconcileNetworkSnapshot(snapshot);
+  } catch (err) {
+    busy = false;
+    render();
+    toast(err.message || 'Could not open match.', 2600);
+  }
+}
+
+async function refreshNetworkMatch() {
+  if (!battle?.serverMatchId) return;
+  try {
+    const snapshot = await CareDiceNetwork.getSnapshot(battle.serverMatchId);
+    reconcileNetworkSnapshot(snapshot);
+  } catch (err) {
+    toast(err.message || 'Could not refresh match.', 1800);
+  }
+}
+
+function startNetworkPolling(matchId) {
+  if (networkPollTimer) clearInterval(networkPollTimer);
+  if (!matchId) return;
+  networkPollTimer = setInterval(() => {
+    if (view === 'battle' && battle?.serverMatchId === matchId && !busy) {
+      refreshNetworkMatch();
+    }
+  }, 5000);
+}
 
 function animateDie(selector, finalValue, sides, durationMs = 760) {
   return new Promise(resolve => {
@@ -132,6 +400,8 @@ function eliminateParticipant(idx) {
     if (state.bot.loyalty >= 35) adjustXp(RULES.KO_XP_REWARD, 'KO recovery');
     toast('Knocked out! Returning to hangar.', 2600);
     log('KO in brawl (recoverable).');
+    state.activeBattle = null;
+    SaveStore.save(state);
     abortBattleToHangar('hangar', true);
     return true;
   }
@@ -189,6 +459,7 @@ async function resolveCriticalAxis(axis, sessionId) {
       c.col = val;
       c.stage = 'await_row';
       pushTicker(`${c.handle} COL: ${val}`);
+      persistBattleSnapshot();
       render();
       return;
     }
@@ -239,12 +510,13 @@ async function runCritical(targetIdx, dmg, afterCrit = null) {
   b.critical = {
     targetIdx, targetId: target.id, handle: target.handle, isPlayer: target.isPlayer, damage: dmg,
     col: null, row: null, tile: null, stage: target.isPlayer ? 'await_col' : 'auto_col',
-    axis: null, resolved: false, effectApplied: false, afterCrit
+    axis: null, resolved: false, effectApplied: false, continueTurn: Boolean(afterCrit), afterCrit
   };
 
   if (target.isPlayer) {
     busy = false;
     critRollInFlight = false;
+    persistBattleSnapshot();
     render();
     return true;
   }
@@ -293,6 +565,8 @@ function advanceTurn() {
     if (state.bot && state.bot.loyalty >= 35) adjustXp(RULES.WIN_XP_REWARD, 'Brawl victory');
     toast('Brawl victory!', 2600);
     log('Won multi-bot brawl.');
+    state.activeBattle = null;
+    SaveStore.save(state);
     abortBattleToHangar('hangar', true);
     return true;
   }
@@ -300,6 +574,7 @@ function advanceTurn() {
   const next = b.participants[b.turnIdx];
   ensureValidTarget();
   pushTicker(`NEXT PLAYER: ${next.handle}`);
+  persistBattleSnapshot();
   return false;
 }
 
@@ -324,6 +599,7 @@ async function executeExchange(attackerIdx, defenderIdx) {
 
   busy = true; b.phase = 'animating'; b.activePair = { atkHandle: atk.handle, defHandle: def.handle }; b.lastAtk = '?';
   pushTicker(`TURN: ${atk.handle}`); pushTicker(`TARGET: ${def.handle}`); pushTicker('ATTACK SENT');
+  persistBattleSnapshot();
   render();
 
   const atkSides = GameRules.dieSidesForLevel(atk.level);
@@ -335,7 +611,7 @@ async function executeExchange(attackerIdx, defenderIdx) {
 
   if (def.isPlayer) {
     b.phase = 'await_player_def'; b.pendingAtk = effAtk; b.pendingAttackerId = atk.id;
-    pushTicker('TAP DEF TO DEFEND'); busy = false; render(); return;
+    pushTicker('TAP DEF TO DEFEND'); busy = false; persistBattleSnapshot(); render(); return;
   }
 
   const defSides = GameRules.dieSidesForLevel(def.level);
@@ -360,12 +636,30 @@ async function executeExchange(attackerIdx, defenderIdx) {
 async function playerDefendNow() {
   const sessionId = battleSessionId, b = battle;
   if (!b || busy || b.phase !== 'await_player_def' || sessionId !== battleSessionId) return;
+  if (b.serverMatchId) {
+    busy = true;
+    render();
+    try {
+      const actionId = crypto.randomUUID();
+      await window.CareDiceSupabase.submitDefense(
+        b.serverMatchId,
+        b.serverTurnVersion,
+        actionId
+      );
+      await refreshNetworkMatch();
+    } catch (err) {
+      busy = false;
+      render();
+      toast(err.message || 'Defense could not be submitted.', 2600);
+    }
+    return;
+  }
   const defIdx = b.participants.findIndex(p => p.isPlayer);
   if (defIdx < 0) return;
   const def = b.participants[defIdx];
   if (!def.alive) return;
 
-  busy = true; b.phase = 'animating'; b.lastDef = '?'; render();
+  busy = true; b.phase = 'animating'; b.lastDef = '?'; persistBattleSnapshot(); render();
   const sides = GameRules.dieSidesForLevel(def.level);
   const effDef = Math.max(0, GameRules.rollDie(sides) - def.defPen);
   await animateDie('#defVal', effDef, sides, 760);
@@ -391,6 +685,19 @@ async function playerDefendNow() {
 async function playerAttackTarget() {
   const b = battle;
   if (!b || busy) return;
+  if (b.serverMatchId) {
+    busy = true;
+    render();
+    try {
+      await CareDiceNetwork.submitAttack(b.serverMatchId, b.serverTurnVersion);
+      await refreshNetworkMatch();
+    } catch (err) {
+      busy = false;
+      render();
+      toast(err.message || 'Attack could not be submitted.', 2600);
+    }
+    return;
+  }
   const turnP = b.participants[b.turnIdx];
   if (!turnP || !turnP.isPlayer) return;
   const target = ensureValidTarget();

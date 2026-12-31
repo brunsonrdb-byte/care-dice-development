@@ -27,3 +27,121 @@ function togglePeerSelection(id) {
   else toast('Max 7 opponents (8 total).');
   render();
 }
+
+const FriendCodeProvider = {
+  clean(code) {
+    return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+  },
+  lookup(code) {
+    const handle = this.clean(code);
+    if (handle.length !== 3) return null;
+    const tpl = ROBOTS[Math.floor(Math.random() * ROBOTS.length)];
+    return {
+      id: `friend_${handle}_${Math.random().toString(36).slice(2, 6)}`,
+      handle,
+      robotId: tpl.id,
+      level: 1 + Math.floor(Math.random() * 5),
+      available: true,
+      rsvp: 'FRIEND REQUEST'
+    };
+  }
+};
+
+const EphemeralChatLobby = {
+  messages: [],
+  send(text) {
+    const clean = String(text || '').trim().slice(0, 160);
+    if (!clean) return;
+    this.messages.push({ by: 'YOU', text: clean, at: ClockProvider.nowEpochMs() });
+  },
+  clear() { this.messages = []; }
+};
+
+const CareDiceNetwork = {
+  enabled() {
+    return Boolean(window.CareDiceSupabase?.currentUser());
+  },
+
+  battleProfile(bot) {
+    return {
+      level: Number(bot.level || 1),
+      hp: Math.max(1, Math.min(GameRules.maxHpForLevel(bot.level || 1), Number(bot.hp || 1))),
+      atk_pen: Math.max(0, Math.min(4, Number(bot.atkPenalty || 0))),
+      def_pen: Math.max(0, Math.min(4, Number(bot.defPenalty || 0))),
+      grid: Array.isArray(bot.grid) ? bot.grid : GameRules.createGrid(),
+      used_tiles: Array.isArray(bot.disabledTiles) ? [...bot.disabledTiles] : []
+    };
+  },
+
+  async signUp(email, password) {
+    if (!window.CareDiceSupabase) throw new Error('Development Supabase is unavailable');
+    return window.CareDiceSupabase.signUp(email, password);
+  },
+
+  async signIn(email, password) {
+    if (!window.CareDiceSupabase) throw new Error('Development Supabase is unavailable');
+    return window.CareDiceSupabase.signIn(email, password);
+  },
+
+  async signOut() {
+    if (!window.CareDiceSupabase) return;
+    await window.CareDiceSupabase.signOut();
+  },
+
+  async reserveHandle(handle) {
+    if (!window.CareDiceSupabase) throw new Error('Development Supabase is unavailable');
+    return window.CareDiceSupabase.reserveHandle(handle);
+  },
+
+  async listFriends() {
+    if (!window.CareDiceSupabase) return [];
+    return window.CareDiceSupabase.listFriends();
+  },
+
+  async requestFriend(handle) {
+    if (!window.CareDiceSupabase) throw new Error('Sign in before adding friends');
+    return window.CareDiceSupabase.requestFriend(handle);
+  },
+
+  async createInvite(friendUserId, bot) {
+    if (!window.CareDiceSupabase) throw new Error('Sign in before inviting friends');
+    return window.CareDiceSupabase.createInvite(friendUserId, this.battleProfile(bot));
+  },
+
+  async getSnapshot(matchId) {
+    return window.CareDiceSupabase.getSnapshot(matchId);
+  },
+
+  async listMyMatches() {
+    if (!window.CareDiceSupabase) return [];
+    return window.CareDiceSupabase.listMyMatches();
+  },
+
+  async respondToInvite(matchId, accept, bot) {
+    if (!window.CareDiceSupabase) throw new Error('Sign in before responding to invites');
+    return window.CareDiceSupabase.respondToInvite(
+      matchId,
+      accept,
+      accept ? this.battleProfile(bot) : null
+    );
+  },
+
+  async submitAttack(matchId, turnVersion) {
+    const actionId = crypto.randomUUID();
+    return window.CareDiceSupabase.submitAttack(matchId, turnVersion, actionId);
+  },
+
+  async submitDefense(matchId, turnVersion) {
+    const actionId = crypto.randomUUID();
+    return window.CareDiceSupabase.submitDefense(matchId, turnVersion, actionId);
+  },
+
+  async submitCriticalRoll(matchId, turnVersion) {
+    const actionId = crypto.randomUUID();
+    return window.CareDiceSupabase.submitCriticalRoll(matchId, turnVersion, actionId);
+  },
+
+  async leaveMatch(matchId, turnVersion) {
+    return window.CareDiceSupabase.leaveMatch(matchId, turnVersion);
+  }
+};

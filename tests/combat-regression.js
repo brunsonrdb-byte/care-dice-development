@@ -92,6 +92,24 @@ test('Critical damage begins above the threshold', () => {
   assertEqual(GameRules.isCriticalDamage(6), true, 'Damage above threshold is critical');
 });
 
+test('Play care raises loyalty without exceeding its cap', () => {
+  const bot = { loyalty: 99, lastPlayAt: 0 };
+  const result = applyPlayCare(bot, 10000000);
+  assertEqual(result.played, true, 'Play is available');
+  assertEqual(result.loyaltyGain, 1, 'Reward is capped at 100 loyalty');
+  assertEqual(bot.loyalty, 100, 'Loyalty cap');
+});
+
+test('Play care respects its cooldown and becomes available on time', () => {
+  const bot = { loyalty: 50, lastPlayAt: 10000000 };
+  const early = applyPlayCare(bot, 10000001);
+  assertEqual(early.played, false, 'Play is blocked during cooldown');
+  assertEqual(early.remainingMs, RULES.PLAY_COOLDOWN_MS - 1, 'Remaining cooldown');
+  const ready = applyPlayCare(bot, 10000000 + RULES.PLAY_COOLDOWN_MS);
+  assertEqual(ready.played, true, 'Play is available when cooldown ends');
+  assertEqual(bot.loyalty, 53, 'Play rewards loyalty');
+});
+
 test('Critical grid contains the expected tile counts', () => {
   for (let roll = 0; roll < 20; roll += 1) {
     const grid = GameRules.createGrid();

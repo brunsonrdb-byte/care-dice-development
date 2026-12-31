@@ -4,7 +4,9 @@ const RULES = {
   CARE_XP_REWARD: 10, REPAIR_XP_REWARD: 12, WIN_XP_REWARD: 55, KO_XP_REWARD: 15,
   MIN_SERVICE_GAP_MS: 600000, // 10 min cooldown between same-station care
   MIN_NEED_INTERVAL_MS: 900000, // 15 min base interval
-  MAX_NEED_INTERVAL_MS: 1800000 // 30 min max interval
+  MAX_NEED_INTERVAL_MS: 1800000, // 30 min max interval
+  PLAY_COOLDOWN_MS: 600000,
+  PLAY_LOYALTY_REWARD: 3
 };
 
 const GameRules = {

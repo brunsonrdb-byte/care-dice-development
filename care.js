@@ -18,6 +18,19 @@ function ensureNeedsShape(bot, now) {
   if (typeof bot.loyalty !== 'number') bot.loyalty = 55;
 }
 
+function playCooldownRemaining(bot, now = ClockProvider.nowEpochMs()) {
+  return Math.max(0, RULES.PLAY_COOLDOWN_MS - Math.max(0, now - (bot.lastPlayAt || 0)));
+}
+
+function applyPlayCare(bot, now) {
+  const remainingMs = playCooldownRemaining(bot, now);
+  if (remainingMs > 0) return { played: false, loyaltyGain: 0, remainingMs };
+  const previousLoyalty = Math.max(0, Math.min(100, Number(bot.loyalty) || 0));
+  bot.loyalty = Math.min(100, previousLoyalty + RULES.PLAY_LOYALTY_REWARD);
+  bot.lastPlayAt = now;
+  return { played: true, loyaltyGain: bot.loyalty - previousLoyalty, remainingMs: 0 };
+}
+
 function applyElapsedTime(now = ClockProvider.nowEpochMs()) {
   const bot = state.bot;
   if (!bot) return;
@@ -154,4 +167,27 @@ function stationTap(kind) {
     toast('Already repaired (0 XP).', 1400);
   }
   bot.lastTickAt = now; SaveStore.save(state); render();
+}
+
+function playWithCreature() {
+  const bot = state.bot;
+  if (!bot || busy || isBattleActive()) return;
+  const now = ClockProvider.nowEpochMs();
+  const result = applyPlayCare(bot, now);
+  if (!result.played) {
+    toast(`Ready to play in ${Math.ceil(result.remainingMs / 60000)}m.`, 1800);
+    return;
+  }
+
+  const tpl = ROBOTS.find(creature => creature.id === bot.templateId) || ROBOTS[0];
+  const pack = SKIN_PACKS[tpl.pack] || ACTIVE_SKIN;
+  botPos.hop = true;
+  applyActorTransform();
+  setTimeout(() => { botPos.hop = false; applyActorTransform(); }, 420);
+  spawnFx('play');
+  bot.lastTickAt = now;
+  SaveStore.save(state);
+  log(`${tpl.name} enjoyed ${pack.play.action.toLowerCase()}.`);
+  toast(result.loyaltyGain ? `+${result.loyaltyGain} LOY • ${pack.play.action}` : `${pack.play.action} • LOY MAX`, 2200);
+  render();
 }

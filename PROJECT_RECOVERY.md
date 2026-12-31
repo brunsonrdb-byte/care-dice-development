@@ -22,6 +22,8 @@ rules and values have not been intentionally changed.
 - `social.js` - simulated radar, peer scanning, and peer selection
 - `controls.js` - fixed button and control setup
 - `ui.js` - main render and UI output
+- `content-catalog.json` - editable creature and background content data
+- `content-catalog.schema.json` - structure and field validation for the catalog
 
 ## Selected Git Milestones
 
@@ -60,15 +62,28 @@ history.
 30. `d57cce2` - Record temporary offline chat delivery
 31. `dc950fa` - Record seven-day chat message expiry
 32. `3473a01` - Defer push notifications from phone launch
+33. `383e977` - Record backend options and local-first saves
+34. Prototype lobby pause/resume, friend-code entry, ephemeral battle chat,
+    and expanded creature families
+35. Show care vitals and add family-themed play care
+36. Add phone-sized pause-and-save battle control
+37. Preserve the editable 30-creature and 60-scene catalog
+38. Draft minimal Supabase multiplayer architecture (proposal)
 
 ## Current Progress
 
 - Added a browser-based combat regression harness under `tests/`.
-- The latest run passed 9 tests covering HP/die progression, die boundaries,
-  critical thresholds, grid composition, penalty effects/caps, safe tiles, and
-  initiative order including tie rerolls.
-- Run it by opening `http://127.0.0.1:4174/tests/combat-regression.html` while
+- The latest run passed 11 tests covering HP/die progression, die boundaries,
+  critical thresholds, care-play loyalty/cooldown, grid composition, penalty
+  effects/caps, safe tiles, and initiative order including tie rerolls.
+- Run it by opening `http://127.0.0.1:4177/tests/combat-regression.html` while
   the local preview server is running.
+- Added a catalog data file and schema for 30 named creatures and 60 named
+  backgrounds. The content is staged for the later distinct-body and
+  environment-rendering work; it is not yet connected to the in-game picker.
+- Run its integrity checks at
+  `http://127.0.0.1:4177/tests/content-catalog.html` while the preview server
+  is running.
 - Fatal H-tile/permadeath behavior was not triggered by automated tests to
   avoid destroying the current save.
 - Multiplayer brainstorming direction: asynchronous turn-based battles.
@@ -128,13 +143,14 @@ history.
   automatically upload the full creature save. Losing a phone can lose that
   local save until an export/backup option is designed.
 - Prefer a free hosting option; Render or a similar provider is under
-  consideration, but no provider or cost has been selected.
+  consideration for serving the website; production hosting and cost are
+  still undecided.
 - The persistent 1v1 is intended to support ongoing rivalries, such as
   coworkers taking turns during breaks.
 - Phone-based gameplay is the current focus. ESP32 compatibility is only a
   future side note and should not drive current design choices.
-- The backend technology, network protocol, hosting provider, and cost are
-  still undecided.
+- Supabase is the provisional backend target; the network protocol, production
+  hosting arrangement, and cost are still undecided.
 - Keep combat rules separate from phone UI and networking. Any future
   cross-platform reuse is a side benefit, not a current requirement.
 - Provider comparison checked against official pages on 2026-12-30:
@@ -153,8 +169,50 @@ history.
     minutes idle and take about a minute to wake. Free Postgres expires after
     30 days, so it is not suitable as the sole permanent battle database.
 - Provisional best fit for a small phone-first prototype: Supabase, because it
-  combines Postgres, OAuth, Realtime, and Edge Functions. This is a
-  recommendation only; no provider has been selected or configured.
+  combines Postgres, OAuth, Realtime, and Edge Functions.
+- Decision: use Supabase as the provisional prototype backend target. No
+  Supabase project has been created or configured; reassess before integration.
+- Initial phone save data remains local. Use Supabase only for the minimal
+  multiplayer/account data listed above. The free-tier inactivity pause and
+  lack of automatic backups are accepted as prototype caveats, not as a
+  production guarantee.
+- Multiplayer implementation status: the combat and phone lobby flow are
+  implemented as a local/simulated prototype. Supabase and cross-device
+  matchmaking, invites, presence, battle synchronization, and real chat
+  delivery are not configured yet.
+- Prototype lobby behavior: private friend-code entry, radar scanning,
+  simulated invite responses, selectable opponents, battle chat, saved battle
+  resume, and deliberate 1v1 leave penalties are implemented in-browser.
+- Development Supabase integration now loads the browser client, account
+  sign-in/sign-up, handle reservation, friend requests, friend listing,
+  1v1 invite creation, match refresh, and invite accept/decline controls.
+  Local creature saves remain unchanged on-device.
+- Development 1v1 turn synchronization now opens active matches, reconciles
+  server snapshots every five seconds, submits attack/defense/critical-roll
+  actions, and routes deliberate 1v1 leave/forfeit through the server RPC.
+  Chat polling and production-ready account/provider configuration remain next.
+- The web app now includes installable PWA metadata, a portrait standalone
+  display mode, an app icon, and an offline app-shell cache. Multiplayer and
+  account operations still require a network; PWA installation is the first
+  phone entry path and is not a native App Store build.
+- Battle UI has a phone-visible Pause & Save control; pausing is not a forfeit
+  and does not apply the deliberate-leave XP penalty. Resume remains available
+  from the hangar. The saved snapshot preserves a pending player defense or
+  critical roll so resuming does not replay the previous attack.
+- Expanded creature selection includes sci-fi robots, nature/plant creatures,
+  magical creatures, and aliens. Each family has themed care station labels.
+- Future creature art requirement: nature choices should have recognizable
+  animal/plant bodies, and alien choices should have distinct non-human
+  anatomy. Do not treat the current shared robot silhouette with different
+  colors/ears as the final creature art; defer the full body-design pass until
+  core care and battle systems are stable.
+- The editable catalog currently has five entries in each of six creature
+  categories (robot, classic pet, plant, wild animal, alien, and sea creature)
+  and twelve scenes in each of five biomes. Names and descriptions live as
+  data, separate from rendering and combat logic.
+- Care step 1: the hangar shows clean/charge/oil meters and outstanding care
+  needs using each family’s station labels. Play is a family-themed interaction
+  that adds up to 3 loyalty, gives no XP, and has a 10-minute cooldown.
 - Official comparison sources: [Supabase pricing](https://supabase.com/pricing),
   [Supabase Realtime pricing](https://supabase.com/docs/guides/realtime/pricing),
   [Supabase Edge Functions pricing](https://supabase.com/docs/guides/functions/pricing),
@@ -166,6 +224,127 @@ history.
 
 The recovery file will be kept current automatically as project milestones are
 completed.
+
+## Proposed Real Multiplayer MVP
+
+Design status: the proposal and lobby RPC migration are applied to a separate Supabase development project.
+The draft SQL/RLS migration is in `supabase/schema-proposal.sql`; it was
+verified in `Care Dice Development` (project reference
+`wwcaxoqrmyxwrmmwyxqo`) and has not been applied to any production project.
+No client credentials or networking code has been added to the game yet.
+
+### Scope and data boundaries
+
+- Start with real asynchronous 1v1 friend matches. Add group battles after the
+  one-on-one flow is secure and reliable; the eventual group cap remains eight
+  total players.
+- Keep the full creature save, care needs, customization, inventory, and local
+  history on the player's phone. Supabase holds only the active handle,
+  account-level friends, presence, active multiplayer matches, and undelivered
+  chat messages.
+- A match snapshot may contain only the battle-time state needed to resume and
+  validate combat: participants, turn/version, HP, penalties, critical-grid
+  state, and the pending action. It is not a cloud backup of the full save.
+
+### Minimal data model
+
+- Supabase Auth owns stable account IDs and Google/Apple sign-in. Avoid a
+  profile table unless a concrete feature needs fields beyond the Auth ID.
+- `active_handles`: one active three-character A-Z/0-9 handle per account;
+  globally unique, released transactionally when that creature dies.
+- `friend_requests`: requester, recipient, status, and timestamps.
+- `friendships`: canonical account-ID pairs, independent of creature handles
+  so friendships survive a creature's death.
+- `matches`: status, mode, current turn owner, monotonically increasing
+  `turn_version`, and the resumable battle snapshot.
+- `match_participants`: account, match, locked-in handle-at-match-start, and
+  invitation/active/finished/dead status. A 1v1 forfeit is a match outcome;
+  group departure removes that participant while the remaining match continues.
+- Clients have no direct participant-table access. The `get_match_snapshot`
+  RPC returns a player's own full battle profile and only public combat stats
+  for the opponent. During `await_critical_roll`, it also exposes the defender's
+  grid and used tiles to both match participants; it hides that grid from the
+  opponent before and after the critical-roll phase.
+- `chat_queue`: sender, recipient, optional match, message body, creation time,
+  and expiry. Delete on successful delivery or at seven days, whichever comes
+  first. Do not create a permanent transcript table.
+- Pending chat rows use a client message ID to make retries idempotent while
+  queued. That ID is deleted with the message on delivery or expiry; there is
+  no separate sent-message or delivery-history table.
+- The SQL proposal enables RLS, permits only account- or match-scoped reads,
+  and grants no direct client writes. Authenticated RPC drafts cover handle
+  reservation/release, friend requests, 1v1 invites, server-rolled attack and
+  defense, a visible critical-grid phase and server-rolled grid selection,
+  sanitized match snapshots, forfeit/result acknowledgement, and temporary
+  friend/battle chat.
+  The proposal is not applied or connected to the game client.
+- `match_actions` keeps only the recent action results needed for retry
+  idempotency (a rolling 20 action versions). Once both players acknowledge a
+  result, battle profiles and action results are cleared; terminal match
+  metadata is proposed to expire after 30 days.
+- Battle profiles contain only bounded fight-time values, not full creature
+  saves. A player can still forge local level/progression before a match; the
+  server can validate bounds and resolve later rolls, but cannot verify local
+  progression without changing the local-save boundary. The inviter snapshot
+  is taken when the invite is sent, so the future client must prevent care or
+  progression changes until that invite is accepted, declined, or canceled.
+- Use Supabase Realtime Presence for short-lived online status rather than
+  storing durable presence rows. Mobile backgrounding and stale presence need
+  a heartbeat/expiry policy.
+
+### Trust, turn, and privacy controls
+
+- Require an authenticated session for all multiplayer operations. Do not
+  expose the Supabase service-role key in the browser.
+- Enable RLS on every table. Deny direct client writes; authenticated database
+  functions or Edge Functions must check `auth.uid()`, friendship/match
+  membership, match status, and allowed state transitions before writing.
+- Serialize battle actions transactionally: require the caller to own the
+  current turn and provide the expected `turn_version`; reject stale or
+  duplicate actions. The draft server functions generate initiative, attack,
+  defense, and critical-grid rolls and resolve the protected combat rules. On
+  a critical hit, the defender enters `await_critical_roll`; both participants
+  can see that defender's grid and used tiles only until the defender submits
+  the roll. PostgreSQL's `random()` is only a casual-game RNG, not suitable for
+  adversarial or monetary fairness.
+- Friend-code lookup is private and rate-limited to reduce enumeration of the
+  46,656 possible handles. Apply account and IP/Edge Function throttling and do
+  not reveal whether a guessed handle exists. Only the recipient can accept or
+  decline a request. The draft's account limit is five attempts per ten
+  minutes; it still needs IP/Edge Function throttling.
+- Realtime notifications should signal that authorized state changed; fetch
+  the actual match state through the authenticated, access-controlled path.
+- Chat bodies are temporarily stored in the delivery queue to support offline
+  delivery. App/function logs must not include message bodies. Provider backup,
+  analytics, and request-log retention must be checked before chat is enabled;
+  temporary queueing is not end-to-end encryption. The proposal caps messages
+  at 1,000 characters and queues them for at most seven days; send limiting is
+  30 messages per account per minute. Expiry and terminal-match cleanup need a
+  scheduled server-side task.
+- Keep completed match cleanup separate from local stats and XP. The server
+  returns an idempotent result for the clients to apply locally; the proposal
+  clears battle profiles after both sides acknowledge and removes terminal
+  match metadata after 30 days.
+
+### Decisions still needed before implementation
+
+- Forfeit result uses the current prototype's 55-XP nominal win reward and an
+  11-XP penalty (20%); reward application remains local, including the existing
+  loyalty gate on win/KO recovery XP. Revisit these values before connecting
+  the client if the intended rule changes.
+- Define the local-save recovery/export story if a phone is lost. Sign-in alone
+  will not restore the creature save under the local-first design.
+- Review mobile presence expiry, chat encryption/retention, and completion
+  cleanup before enabling real chat or match recovery.
+- Handle release policy: trust the signed-in player's local death report so
+  handles can be reused after offline deaths without uploading creature saves.
+  The server will enforce account ownership, but cannot independently prove the
+  creature died; a modified client could release its handle early.
+- `supabase/tests/schema-proposal-smoke.sql` checks profile bounds, RLS, and
+  client table/function grants. `supabase/tests/schema-proposal-critical-grid.sql`
+  checks grid visibility before/during/after the critical phase, participant
+  access, defender-only rolls, H-tile handle release, and retry idempotency.
+  Both suites now pass against the `Care Dice Development` Supabase project.
 
 ## Protected Combat Rules
 
@@ -184,11 +363,16 @@ Do not change these rules until explicitly approved.
 
 ## Browser Testing Status
 
-The game was opened successfully at `http://127.0.0.1:4174/od91.html`.
+The game was opened successfully at `http://127.0.0.1:4177/od91.html`.
 Manual smoke checks passed for startup, battle flow, radar scanning, save
-persistence after refresh, and repair care. A focused browser regression page
-is available at `http://127.0.0.1:4174/tests/combat-regression.html`; the latest
-run passed all 9 checks.
+persistence after refresh, repair care, family-themed station names, care
+vitals, the play cooldown/reward, pause without a forfeit, and resuming a saved
+battle while awaiting defense. A focused browser regression page is
+available at `http://127.0.0.1:4177/tests/combat-regression.html`; the latest
+run passed all 11 checks.
+The content catalog integrity page is at
+`http://127.0.0.1:4177/tests/content-catalog.html`; the latest run passed all
+10 checks.
 
 ## Resume Instructions
 

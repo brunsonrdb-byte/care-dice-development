@@ -20,7 +20,12 @@ function render() {
   if (view === 'picker') {
     $('hudHp').textContent = 'NO BOT'; $('hudLv').textContent = 'SELECT';
     $('modAtk').textContent = 'ATK PEN -0'; $('modDef').textContent = 'DEF PEN -0'; $('modLoy').textContent = 'LOY --';
-    screen.innerHTML = `<div class="glass" style="text-align:center"><div style="font-weight:800;font-size:11.5px">SELECT ROBOT</div><div class="muted" style="font-size:9.5px">H tile = permadeath • KO = recover</div></div><div class="picker-grid">${ROBOTS.map(r => `<button class="bot-card" type="button" data-pick="${esc(r.id)}">${robotSvg(r)}<b style="font-size:10px">${esc(r.name)}</b><small class="muted" style="font-size:8.5px">${esc(r.role)}</small></button>`).join('')}</div>`;
+    const packButtons = Object.values(SKIN_PACKS).map(pack =>
+      `<button type="button" class="pill pack-tab ${pendingPackId === pack.id ? 'selected' : ''}" data-pack="${pack.id}">${esc(pack.label)}</button>`
+    ).join('');
+    const pack = SKIN_PACKS[pendingPackId] || ACTIVE_SKIN;
+    screen.innerHTML = `<div class="glass" style="text-align:center"><div style="font-weight:800;font-size:11.5px">CHOOSE A COMPANION</div><div class="muted" style="font-size:9.5px">H tile = permadeath • KO = recover</div></div><div class="pack-tabs">${packButtons}</div><div class="picker-grid">${pack.roster.map(r => `<button class="bot-card" type="button" data-pick="${esc(r.id)}">${robotSvg(r)}<b style="font-size:10px">${esc(r.name)}</b><small class="muted" style="font-size:8.5px">${esc(r.role)}</small></button>`).join('')}</div>`;
+    screen.querySelectorAll('[data-pack]').forEach(b => { b.onclick = () => { pendingPackId = b.dataset.pack; render(); }; });
     screen.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => startRobotSelection(b.dataset.pick); });
     renderLogs(); return;
   }
@@ -69,13 +74,28 @@ function render() {
       }).join('');
       const isAwaitCol = c.isPlayer && c.stage === 'await_col';
       const isAwaitRow = c.isPlayer && c.stage === 'await_row';
-      const showCritBtn = (isAwaitCol || isAwaitRow) && !busy && !critRollInFlight;
+      const isAwaitNetworkRoll = c.isPlayer && c.stage === 'await_network_roll';
+      const showCritBtn = (isAwaitCol || isAwaitRow || isAwaitNetworkRoll) && !busy && !critRollInFlight;
       const bannerText = c.tile === 'H' ? `C${c.col}R${c.row} • H: DESTRUCTION` : c.tile === 'A' ? `C${c.col}R${c.row} • A: ATK PEN` : c.tile === 'D' ? `C${c.col}R${c.row} • D: DEF PEN` : `C${c.col}R${c.row} • SAFE`;
-      screen.innerHTML = `<div style="text-align:center;font-size:10px;font-weight:800;color:var(--red)">CRIT: ${esc(c.handle)} • ${c.damage} DMG</div><div class="crit-dice"><div class="crit-die ${c.stage === 'col_rolling' ? 'rolling' : c.col !== null ? 'settled' : ''}"><small>COL • D6</small><b id="critColVal">${c.col !== null ? c.col : '-'}</b></div><div class="crit-die ${c.stage === 'row_rolling' ? 'rolling' : c.row !== null ? 'settled' : ''}"><small>ROW • D6</small><b id="critRowVal">${c.row !== null ? c.row : '-'}</b></div></div><div class="grid6">${cells}</div>${c.resolved ? `<div class="crit-banner ${esc(c.tile || 'SAFE')}">${esc(bannerText)}</div>` : ''}${showCritBtn ? `<button id="critRollBtn" class="primary crit-roll-btn" type="button">${isAwaitCol ? 'ROLL COLUMN D6' : 'ROLL ROW D6'}</button>` : ''}<div class="ticker">${battle.ticker.map(t => `<div class="ticker-line">${esc(t)}</div>`).join('')}</div>`;
+      screen.innerHTML = `<div style="text-align:center;font-size:10px;font-weight:800;color:var(--red)">CRIT: ${esc(c.handle)} • ${c.damage} DMG</div><div class="crit-dice"><div class="crit-die ${c.stage === 'col_rolling' ? 'rolling' : c.col !== null ? 'settled' : ''}"><small>COL • D6</small><b id="critColVal">${c.col !== null ? c.col : '-'}</b></div><div class="crit-die ${c.stage === 'row_rolling' ? 'rolling' : c.row !== null ? 'settled' : ''}"><small>ROW • D6</small><b id="critRowVal">${c.row !== null ? c.row : '-'}</b></div></div><div class="grid6">${cells}</div>${c.resolved ? `<div class="crit-banner ${esc(c.tile || 'SAFE')}">${esc(bannerText)}</div>` : ''}${showCritBtn ? `<button id="critRollBtn" class="primary crit-roll-btn" type="button">${isAwaitNetworkRoll ? 'ROLL CRITICAL GRID D6×2' : isAwaitCol ? 'ROLL COLUMN D6' : 'ROLL ROW D6'}</button>` : ''}<div class="ticker">${battle.ticker.map(t => `<div class="ticker-line">${esc(t)}</div>`).join('')}</div>`;
       const rollBtn = $('critRollBtn');
       if (rollBtn) {
-        rollBtn.onclick = () => {
+        rollBtn.onclick = async () => {
           if (!battle || !battle.critical || busy || critRollInFlight) return;
+          if (battle.serverMatchId && battle.critical.stage === 'await_network_roll') {
+            busy = true;
+            rollBtn.disabled = true;
+            render();
+            try {
+              await CareDiceNetwork.submitCriticalRoll(battle.serverMatchId, battle.serverTurnVersion);
+              await refreshNetworkMatch();
+            } catch (err) {
+              busy = false;
+              render();
+              toast(err.message || 'Critical roll could not be submitted.', 2600);
+            }
+            return;
+          }
           const axis = battle.critical.stage === 'await_col' ? 'col' : battle.critical.stage === 'await_row' ? 'row' : null;
           if (!axis) return;
           rollBtn.disabled = true;
@@ -96,28 +116,159 @@ function render() {
     const atkLabelHandle = isMyAtk ? turnP.handle : (pair.atkHandle || turnP?.handle || 'ATK');
     const defLabelHandle = isMyAtk ? (selectedFoe?.handle || 'DEF') : isMyDef ? shownCallsign : (pair.defHandle || selectedFoe?.handle || 'DEF');
 
-    screen.innerHTML = `<div class="target-panel"><button id="tgtPrev" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>◀</button><div class="target-meta"><b>${selectedFoe ? `TARGET: ${esc(selectedFoe.handle)} | HP ${Math.floor(selectedFoe.hp)}` : 'NO TARGETS'}</b><small>${selectedFoe ? `${selIdx + 1}/${foes.length} • PEN -${selectedFoe.atkPen}/-${selectedFoe.defPen}` : '0/0'}</small></div><button id="tgtNext" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>▶</button></div><div class="wheels"><button id="atkWheel" class="wheel atk ${isMyAtk ? 'tap' : ''}" type="button" ${isMyAtk ? '' : 'disabled'}><small>${esc(atkLabelHandle)} • ATK</small><b id="atkVal">${isMyAtk ? 'TAP' : esc(battle.lastAtk)}</b></button><button id="defWheel" class="wheel def ${isMyDef ? 'tap' : ''}" type="button" ${isMyDef ? '' : 'disabled'}><small>${esc(defLabelHandle)} • DEF</small><b id="defVal">${isMyDef ? 'TAP' : esc(battle.lastDef)}</b></button></div><div class="combat-status"><span class="turn-pill">${isMyAtk ? 'YOUR ATK' : isMyDef ? 'DEFEND!' : `TURN: ${esc(turnP?.handle || '--')}`}</span><span class="pen-pill">${foes.length} FOES LEFT</span></div><div class="ticker">${battle.ticker.map(t => `<div class="ticker-line">${esc(t)}</div>`).join('')}</div><button id="retreatBtn" class="danger" type="button" style="margin-top:auto;font-size:10px" ${busy ? 'disabled' : ''}>Return to Hangar</button>`;
+    const chatPanel = chatOpen ? `<div class="chat-panel"><div class="chat-head"><b>Battle Chat</b><button id="closeChatBtn" class="pill" type="button">Close</button></div><div class="chat-log">${EphemeralChatLobby.messages.length ? EphemeralChatLobby.messages.map(m => `<div><b>${esc(m.by)}</b> ${esc(m.text)}</div>`).join('') : '<div class="muted">No saved chat records.</div>'}</div><div class="chat-send"><input id="chatInp" maxlength="160" placeholder="Message"><button id="chatSendBtn" type="button">Send</button></div></div>` : '';
+    screen.innerHTML = `<div class="target-panel"><button id="tgtPrev" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>◀</button><div class="target-meta"><b>${selectedFoe ? `TARGET: ${esc(selectedFoe.handle)} | HP ${Math.floor(selectedFoe.hp)}` : 'NO TARGETS'}</b><small>${selectedFoe ? `${selIdx + 1}/${foes.length} • PEN -${selectedFoe.atkPen}/-${selectedFoe.defPen}` : '0/0'}</small></div><button id="tgtNext" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>▶</button></div><div class="wheels"><button id="atkWheel" class="wheel atk ${isMyAtk ? 'tap' : ''}" type="button" ${isMyAtk ? '' : 'disabled'}><small>${esc(atkLabelHandle)} • ATK</small><b id="atkVal">${isMyAtk ? 'TAP' : esc(battle.lastAtk)}</b></button><button id="defWheel" class="wheel def ${isMyDef ? 'tap' : ''}" type="button" ${isMyDef ? '' : 'disabled'}><small>${esc(defLabelHandle)} • DEF</small><b id="defVal">${isMyDef ? 'TAP' : esc(battle.lastDef)}</b></button></div><div class="combat-status"><span class="turn-pill">${isMyAtk ? 'YOUR ATK' : isMyDef ? 'DEFEND!' : `TURN: ${esc(turnP?.handle || '--')}`}</span><span class="pen-pill">${foes.length} FOES LEFT</span></div><div class="ticker">${battle.ticker.map(t => `<div class="ticker-line">${esc(t)}</div>`).join('')}</div><div class="battle-actions"><button id="chatBtn" class="pill" type="button">${chatOpen ? 'Chat Open' : 'Chat'}</button><button id="pauseBattleBtn" class="pill" type="button" ${busy ? 'disabled' : ''}>Pause &amp; Save</button><button id="retreatBtn" class="danger" type="button" ${busy ? 'disabled' : ''}>Leave Match</button></div>${chatPanel}`;
     $('tgtPrev').onclick = () => cycleTarget(-1); $('tgtNext').onclick = () => cycleTarget(1);
     $('atkWheel').onclick = playerAttackTarget; $('defWheel').onclick = playerDefendNow;
-    $('retreatBtn').onclick = () => { abortBattleToHangar('hangar', true); render(); };
+    $('chatBtn').onclick = () => { chatOpen = !chatOpen; render(); };
+    $('pauseBattleBtn').onclick = pauseBattleToHangar;
+    if ($('closeChatBtn')) $('closeChatBtn').onclick = () => { chatOpen = false; render(); };
+    if ($('chatSendBtn')) $('chatSendBtn').onclick = () => { const inp = $('chatInp'); EphemeralChatLobby.send(inp.value); inp.value = ''; render(); };
+    $('retreatBtn').onclick = deliberatelyLeaveBattle;
     return;
   }
 
   if (radarOpen) {
-    screen.innerHTML = `<div class="glass" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:10px">RADAR (${1 + selectedPeerIds.size}/8)</b><button id="scanBtn" class="pill" type="button" style="padding:3px 8px;font-size:9.5px" ${busy ? 'disabled' : ''}>Scan</button></div>${peers.length ? peers.map(p => `<button class="glass peer-row ${selectedPeerIds.has(p.id) ? 'selected' : ''}" type="button" data-peer="${esc(p.id)}" ${p.available && !busy ? '' : 'disabled'}><div style="text-align:left"><b style="font-size:10.5px">${esc(p.handle)}</b> <span class="muted" style="font-size:9px">LV ${p.level}</span><div class="muted" style="font-size:8.5px">${p.available ? esc(p.rsvp) : 'BUSY'}</div></div><span style="font-size:9.5px;font-weight:800;color:${selectedPeerIds.has(p.id) ? 'var(--green)' : 'var(--cyan)'}">${selectedPeerIds.has(p.id) ? 'REMOVE' : 'PICK'}</span></button>`).join('') : '<div class="muted" style="text-align:center;padding:14px;font-size:10px">Tap Scan.</div>'}<div style="display:flex;gap:6px;margin-top:auto"><button id="inviteBtn" class="primary" type="button" style="flex:1;font-size:10px" ${selectedPeerIds.size && !busy ? '' : 'disabled'}>Invite (${selectedPeerIds.size})</button><button id="backHangarBtn" type="button" style="font-size:10px" ${busy ? 'disabled' : ''}>Back to Hangar</button></div>`;
-    $('scanBtn').onclick = () => { selectedPeerIds.clear(); peers = SimulatedProximityProvider.scan(); render(); };
+    const networkEnabled = CareDiceNetwork.enabled();
+    const accountPanel = networkEnabled
+      ? `<div class="glass"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:9px">ACCOUNT CONNECTED</b><button id="accountSignOutBtn" class="pill" type="button">Sign out</button></div><button id="refreshMatchesBtn" class="pill" type="button" style="margin-top:7px;width:100%">Refresh Matches</button>${pendingMatches.length ? pendingMatches.map(match => `<div class="glass" style="margin-top:6px;padding:7px"><b style="font-size:9px">${esc(match.status)} • ${esc(match.opponent_handle || 'OPP')}</b><div class="muted" style="font-size:8px">${esc(match.role)} • ${esc(match.phase || '')}</div>${match.status === 'pending_invite' && match.role === 'invitee' ? `<div style="display:flex;gap:5px;margin-top:5px"><button class="primary" type="button" data-match-accept="${esc(match.match_id)}">Accept</button><button class="danger" type="button" data-match-decline="${esc(match.match_id)}">Decline</button></div>` : match.status === 'active' ? `<button class="primary" type="button" style="margin-top:5px;width:100%" data-match-open="${esc(match.match_id)}">Open Match</button>` : ''}</div>`).join('') : '<div class="muted" style="font-size:8.5px;margin-top:6px">No pending or active matches.</div>'}</div>`
+      : `<div class="glass"><b style="font-size:9px">DEVELOPMENT ACCOUNT</b><div class="friend-code" style="margin-top:7px"><input id="accountEmailInp" type="email" placeholder="Email" value="${esc(accountEmailDraft)}"><input id="accountPasswordInp" type="password" placeholder="Password" value="${esc(accountPasswordDraft)}"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="accountSignInBtn" type="button" style="flex:1">Sign in</button><button id="accountSignUpBtn" type="button" style="flex:1">Create account</button></div></div>`;
+    screen.innerHTML = `<div class="glass" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:10px">RADAR (${1 + selectedPeerIds.size}/8)</b><button id="scanBtn" class="pill" type="button" style="padding:3px 8px;font-size:9.5px" ${busy ? 'disabled' : ''}>Scan</button></div>${accountPanel}<div class="friend-code"><input id="friendCodeInp" maxlength="3" value="${esc(friendCodeDraft)}" placeholder="FRIEND CODE" autocomplete="off"><button id="friendCodeBtn" type="button" ${busy ? 'disabled' : ''}>Add</button></div>${peers.length ? peers.map(p => `<button class="glass peer-row ${selectedPeerIds.has(p.id) ? 'selected' : ''}" type="button" data-peer="${esc(p.id)}" ${p.available && !busy ? '' : 'disabled'}><div style="text-align:left"><b style="font-size:10.5px">${esc(p.handle)}</b> <span class="muted" style="font-size:9px">${p.level ? `LV ${p.level}` : 'FRIEND'}</span><div class="muted" style="font-size:8.5px">${p.available ? esc(p.rsvp) : 'BUSY'}</div></div><span style="font-size:9.5px;font-weight:800;color:${selectedPeerIds.has(p.id) ? 'var(--green)' : 'var(--cyan)'}">${selectedPeerIds.has(p.id) ? 'REMOVE' : 'PICK'}</span></button>`).join('') : '<div class="muted" style="text-align:center;padding:14px;font-size:10px">Tap Scan or add a friend code.</div>'}<div style="display:flex;gap:6px;margin-top:auto"><button id="inviteBtn" class="primary" type="button" style="flex:1;font-size:10px" ${selectedPeerIds.size && !busy ? '' : 'disabled'}>Invite (${selectedPeerIds.size})</button><button id="backHangarBtn" type="button" style="font-size:10px" ${busy ? 'disabled' : ''}>Back to Hangar</button></div>`;
+    $('scanBtn').onclick = async () => {
+      selectedPeerIds.clear();
+      if (CareDiceNetwork.enabled()) {
+        try {
+          const friends = await CareDiceNetwork.listFriends();
+          peers = friends.filter(friend => friend.active_handle).map(friend => ({
+            id: friend.friend_user_id,
+            handle: friend.active_handle,
+            level: 1,
+            available: true,
+            rsvp: 'FRIEND'
+          }));
+        } catch (err) { toast(err.message || 'Could not load friends.', 2600); peers = []; }
+      } else {
+        peers = SimulatedProximityProvider.scan();
+      }
+      render();
+    };
+    $('friendCodeInp').oninput = e => { friendCodeDraft = FriendCodeProvider.clean(e.target.value); };
+    if ($('accountEmailInp')) {
+      $('accountEmailInp').oninput = e => { accountEmailDraft = e.target.value; };
+      $('accountPasswordInp').oninput = e => { accountPasswordDraft = e.target.value; };
+      $('accountSignInBtn').onclick = async () => {
+        if (!accountEmailDraft || !accountPasswordDraft) return toast('Enter email and password.');
+        try {
+          await CareDiceNetwork.signIn(accountEmailDraft, accountPasswordDraft);
+          await CareDiceNetwork.reserveHandle(state.bot.callsign);
+          toast('Account connected.');
+          render();
+        } catch (err) { toast(err.message || 'Sign-in failed.', 2600); }
+      };
+      $('accountSignUpBtn').onclick = async () => {
+        if (!accountEmailDraft || accountPasswordDraft.length < 6) return toast('Use email and a 6-character password.');
+        try {
+          await CareDiceNetwork.signUp(accountEmailDraft, accountPasswordDraft);
+          await CareDiceNetwork.reserveHandle(state.bot.callsign);
+          toast('Account created. Check email if confirmation is enabled.');
+          render();
+        } catch (err) { toast(err.message || 'Account creation failed.', 2600); }
+      };
+    }
+    if ($('accountSignOutBtn')) {
+      $('accountSignOutBtn').onclick = async () => {
+        try { await CareDiceNetwork.signOut(); render(); toast('Signed out.'); }
+        catch (err) { toast(err.message || 'Sign-out failed.', 2600); }
+      };
+    }
+    if ($('refreshMatchesBtn')) {
+      $('refreshMatchesBtn').onclick = async () => {
+        try {
+          pendingMatches = await CareDiceNetwork.listMyMatches();
+          render();
+          toast(`${pendingMatches.length} multiplayer match(es).`, 1800);
+        } catch (err) { toast(err.message || 'Could not refresh matches.', 2600); }
+      };
+    }
+    screen.querySelectorAll('[data-match-open]').forEach(button => {
+      button.onclick = () => openNetworkMatch(button.dataset.matchOpen);
+    });
+    screen.querySelectorAll('[data-match-accept]').forEach(button => {
+      button.onclick = async () => {
+        try {
+          const result = await CareDiceNetwork.respondToInvite(button.dataset.matchAccept, true, state.bot);
+          toast(result.status === 'active' ? 'Match accepted.' : 'Invite updated.', 2200);
+          pendingMatches = await CareDiceNetwork.listMyMatches();
+          render();
+        } catch (err) { toast(err.message || 'Could not accept invite.', 2600); }
+      };
+    });
+    screen.querySelectorAll('[data-match-decline]').forEach(button => {
+      button.onclick = async () => {
+        try {
+          await CareDiceNetwork.respondToInvite(button.dataset.matchDecline, false, state.bot);
+          pendingMatches = await CareDiceNetwork.listMyMatches();
+          render();
+          toast('Invite declined.', 1800);
+        } catch (err) { toast(err.message || 'Could not decline invite.', 2600); }
+      };
+    });
+    $('friendCodeBtn').onclick = async () => {
+      if (!friendCodeDraft || friendCodeDraft.length !== 3) return toast('Enter a 3-character handle.', 1800);
+      if (CareDiceNetwork.enabled()) {
+        try {
+          const handle = friendCodeDraft;
+          await CareDiceNetwork.requestFriend(friendCodeDraft);
+          friendCodeDraft = '';
+          render();
+          toast(`Friend request processed for ${handle}.`, 2200);
+        } catch (err) { toast(err.message || 'Friend request failed.', 2600); }
+      } else {
+        const peer = FriendCodeProvider.lookup(friendCodeDraft);
+        if (!peer) return toast('Enter a 3-character handle.', 1800);
+        if (!peers.some(p => p.handle === peer.handle)) peers.push(peer);
+        selectedPeerIds.add(peer.id);
+        friendCodeDraft = '';
+        render();
+        toast(`Simulated friend request sent to ${peer.handle}.`, 2200);
+      }
+    };
     $('backHangarBtn').onclick = () => { radarOpen = false; render(); };
     screen.querySelectorAll('[data-peer]').forEach(b => { b.onclick = () => togglePeerSelection(b.dataset.peer); });
     $('inviteBtn').onclick = sendInvitesAndStart; return;
   }
 
   const tpl = ROBOTS.find(r => r.id === bot.templateId) || ROBOTS[0], n = bot.needs || {};
-  const st = ACTIVE_SKIN.stations;
+  const botPack = SKIN_PACKS[tpl.pack] || ACTIVE_SKIN;
+  const st = botPack.stations;
   const mood = bot.loyalty >= 70 ? 'loyal' : bot.loyalty < 30 ? 'slow' : 'normal';
-  screen.innerHTML = `<div class="glass"><div style="display:flex;justify-content:space-between;font-size:10.5px"><b>${esc(shownCallsign)} • ${esc(bot.name)}</b><span class="muted" style="font-size:9px">W${state.stats.wins} L${state.stats.losses}</span></div><div class="xp-wrap"><div class="xp-fill" style="width:${xpPct}%"></div></div></div><div class="hangar-bay"><div class="bay-grid"></div><button class="station charge ${n.charge ? 'needed' : ''}" type="button" data-st="charge"><span class="station-dot"></span>${esc(st.charge.icon)}<span>${esc(st.charge.label)}</span></button><button class="station oil ${n.oil ? 'needed' : ''}" type="button" data-st="oil"><span class="station-dot"></span>${esc(st.oil.icon)}<span>${esc(st.oil.label)}</span></button><button class="station shower ${n.clean ? 'needed' : ''}" type="button" data-st="shower"><span class="station-dot"></span>${esc(st.shower.icon)}<span>${esc(st.shower.label)}</span></button><button class="station workbench ${n.repair ? 'needed' : ''}" type="button" data-st="workbench"><span class="station-dot"></span>${esc(st.workbench.icon)}<span>${esc(st.workbench.label)}</span></button><div class="bot-actor">${renderCreatureSvg(tpl, bot.hp <= 1, mood)}</div><div class="fx-layer"></div></div><button id="openRadarBtn" class="primary" type="button">Radar / Battle Lobby</button>`;
+  const careVitals = [
+    { label: st.shower.label, value: bot.clean },
+    { label: st.charge.label, value: bot.energy },
+    { label: st.oil.label, value: bot.oil }
+  ];
+  const careBars = careVitals.map(vital => {
+    const value = Math.max(0, Math.min(100, Math.round(Number(vital.value) || 0)));
+    return `<div class="care-vital"><div><span>${esc(vital.label)}</span><b>${value}</b></div><div class="care-track"><div class="care-fill ${value < 35 ? 'low' : ''}" style="width:${value}%"></div></div></div>`;
+  }).join('');
+  const dueNeeds = [];
+  if (n.clean) dueNeeds.push(st.shower.label);
+  if (n.charge) dueNeeds.push(st.charge.label);
+  if (n.oil) dueNeeds.push(st.oil.label);
+  if (n.repair) dueNeeds.push(st.workbench.label);
+  const careNeedsText = dueNeeds.length ? `DUE: ${dueNeeds.map(esc).join(' • ')}` : 'ALL CARE NEEDS MET';
+  const playRemaining = playCooldownRemaining(bot, ClockProvider.nowEpochMs());
+  const playMinutes = Math.ceil(playRemaining / 60000);
+  const playButtonText = playRemaining ? `${botPack.play.icon} ${botPack.play.action} • ${playMinutes}M` : `${botPack.play.icon} ${botPack.play.action}`;
+  const resumeBtn = state.activeBattle
+    ? '<button id="resumeBattleBtn" class="primary resume-battle-btn" type="button">Resume Saved Battle</button>'
+    : '';
+  screen.innerHTML = `<div class="glass"><div style="display:flex;justify-content:space-between;font-size:10.5px"><b>${esc(shownCallsign)} • ${esc(bot.name)}</b><span class="muted" style="font-size:9px">W${state.stats.wins} L${state.stats.losses}</span></div><div class="xp-wrap"><div class="xp-fill" style="width:${xpPct}%"></div></div></div><div class="care-overview glass"><div class="care-vitals">${careBars}</div><div class="care-needs ${dueNeeds.length ? 'due' : ''}">${careNeedsText}</div></div><div class="hangar-bay"><div class="bay-grid"></div><button class="station charge ${n.charge ? 'needed' : ''}" type="button" data-st="charge"><span class="station-dot"></span>${esc(st.charge.icon)}<span>${esc(st.charge.label)}</span></button><button class="station oil ${n.oil ? 'needed' : ''}" type="button" data-st="oil"><span class="station-dot"></span>${esc(st.oil.icon)}<span>${esc(st.oil.label)}</span></button><button class="station shower ${n.clean ? 'needed' : ''}" type="button" data-st="shower"><span class="station-dot"></span>${esc(st.shower.icon)}<span>${esc(st.shower.label)}</span></button><button class="station workbench ${n.repair ? 'needed' : ''}" type="button" data-st="workbench"><span class="station-dot"></span>${esc(st.workbench.icon)}<span>${esc(st.workbench.label)}</span></button><div class="bot-actor">${renderCreatureSvg(tpl, bot.hp <= 1, mood)}</div><div class="fx-layer"></div></div><div class="hangar-actions">${resumeBtn}<button id="playBtn" type="button" ${busy || playRemaining ? 'disabled' : ''}>${esc(playButtonText)}</button><button id="openRadarBtn" class="primary" type="button">Radar / Battle Lobby</button></div>`;
   applyActorTransform();
   screen.querySelectorAll('[data-st]').forEach(b => { b.onclick = () => stationTap(b.dataset.st); });
   document.querySelector('.bot-actor').onclick = () => { botPos.hop = true; applyActorTransform(); setTimeout(() => { botPos.hop = false; applyActorTransform(); }, 420); };
+  $('playBtn').onclick = playWithCreature;
+  if ($('resumeBattleBtn')) $('resumeBattleBtn').onclick = resumeSavedBattle;
   $('openRadarBtn').onclick = () => { if (!peers.length) peers = SimulatedProximityProvider.scan(); radarOpen = true; render(); };
   renderLogs();
 }

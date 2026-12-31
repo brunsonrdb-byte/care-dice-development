@@ -9,7 +9,7 @@ const SaveStore = {
     return {
       schemaVersion: 3, updatedAt: now, sleeping: false,
       clock: { configured: false, offsetSec: 0, anchoredAt: now },
-      bot: null, lastLoss: null, devCallsignOverride: '',
+      bot: null, lastLoss: null, activeBattle: null, devCallsignOverride: '',
       stats: { wins: 0, losses: 0, brawls: 0, streak: 0, permadeaths: 0 },
       logs: ['Boot complete. Select one of 6 robots.']
     };
