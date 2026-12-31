@@ -206,6 +206,9 @@ history.
   messages use the authenticated RPC queue; polling fetches queued messages and
   acknowledgement deletes delivered rows. No chat transcript is stored locally
   or retained after acknowledgement/expiry.
+- `supabase/tests/schema-proposal-chat.sql` passed against the disposable
+  Supabase development database for general chat and active-match chat queue,
+  recipient fetch, and acknowledgement/delete behavior.
 - Cross-account development verification passed for account signup/sign-in,
   active handle reservation, friend requests and acceptance, 1v1 invite
   acceptance, server attack/defense resolution, and forfeit/winner rewards.

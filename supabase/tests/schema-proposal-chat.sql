@@ -14,6 +14,8 @@ declare
   v_deleted integer;
   v_tiles text[] := array_fill(''::text, array[36]);
   v_grid jsonb;
+  v_sender_handle text;
+  v_recipient_handle text;
 begin
   v_tiles[1] := 'A';
   v_tiles[2] := 'A';
@@ -25,6 +27,8 @@ begin
   v_tiles[8] := 'D';
   v_tiles[9] := 'H';
   v_grid := to_jsonb(v_tiles);
+  v_sender_handle := 'C' || upper(substr(replace(v_sender::text, '-', ''), 1, 2));
+  v_recipient_handle := 'D' || upper(substr(replace(v_recipient::text, '-', ''), 1, 2));
 
   insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -37,8 +41,8 @@ begin
      now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
 
   insert into public.active_handles (user_id, handle)
-  values (v_sender, 'C' || substr(replace(v_sender::text, '-', ''), 1, 2)),
-         (v_recipient, 'D' || substr(replace(v_recipient::text, '-', ''), 1, 2));
+  values (v_sender, v_sender_handle),
+         (v_recipient, v_recipient_handle);
   insert into public.friendships (user_a, user_b)
   values (least(v_sender, v_recipient), greatest(v_sender, v_recipient));
 
@@ -87,12 +91,12 @@ begin
     match_id, user_id, handle_at_match_start, battle_profile, seat, status
   )
   values
-    (v_match, v_sender, 'C' || substr(replace(v_sender::text, '-', ''), 1, 2),
+    (v_match, v_sender, v_sender_handle,
      jsonb_build_object(
        'level', 1, 'hp', 30, 'atk_pen', 0, 'def_pen', 0,
        'grid', v_grid, 'used_tiles', '[]'::jsonb
      ), 1, 'active'),
-    (v_match, v_recipient, 'D' || substr(replace(v_recipient::text, '-', ''), 1, 2),
+    (v_match, v_recipient, v_recipient_handle,
      jsonb_build_object(
        'level', 1, 'hp', 30, 'atk_pen', 0, 'def_pen', 0,
        'grid', v_grid, 'used_tiles', '[]'::jsonb

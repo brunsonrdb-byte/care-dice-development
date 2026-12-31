@@ -11,6 +11,7 @@ function abortBattleToHangar(nextView = 'hangar', clearPeers = false) {
   if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
   battle = null; busy = false; view = nextView; chatOpen = false;
   if (networkPollTimer) { clearInterval(networkPollTimer); networkPollTimer = null; }
+  if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
   if (clearPeers) { selectedPeerIds.clear(); peers = []; }
   resetActorPos();
 }
@@ -336,6 +337,17 @@ function startNetworkPolling(matchId) {
       refreshNetworkMatch();
     }
   }, 5000);
+}
+
+function startChatPolling(matchId) {
+  if (chatPollTimer) clearInterval(chatPollTimer);
+  if (!matchId || !chatOpen) return;
+  chatPollTimer = setInterval(() => {
+    if (chatOpen && battle?.serverMatchId === matchId) {
+      EphemeralChatLobby.receive(matchId).then(() => render()).catch(() => {});
+    }
+  }, 4000);
+  EphemeralChatLobby.receive(matchId).catch(() => {});
 }
 
 function animateDie(selector, finalValue, sides, durationMs = 760) {
