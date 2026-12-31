@@ -120,10 +120,37 @@ function render() {
     screen.innerHTML = `<div class="target-panel"><button id="tgtPrev" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>◀</button><div class="target-meta"><b>${selectedFoe ? `TARGET: ${esc(selectedFoe.handle)} | HP ${Math.floor(selectedFoe.hp)}` : 'NO TARGETS'}</b><small>${selectedFoe ? `${selIdx + 1}/${foes.length} • PEN -${selectedFoe.atkPen}/-${selectedFoe.defPen}` : '0/0'}</small></div><button id="tgtNext" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>▶</button></div><div class="wheels"><button id="atkWheel" class="wheel atk ${isMyAtk ? 'tap' : ''}" type="button" ${isMyAtk ? '' : 'disabled'}><small>${esc(atkLabelHandle)} • ATK</small><b id="atkVal">${isMyAtk ? 'TAP' : esc(battle.lastAtk)}</b></button><button id="defWheel" class="wheel def ${isMyDef ? 'tap' : ''}" type="button" ${isMyDef ? '' : 'disabled'}><small>${esc(defLabelHandle)} • DEF</small><b id="defVal">${isMyDef ? 'TAP' : esc(battle.lastDef)}</b></button></div><div class="combat-status"><span class="turn-pill">${isMyAtk ? 'YOUR ATK' : isMyDef ? 'DEFEND!' : `TURN: ${esc(turnP?.handle || '--')}`}</span><span class="pen-pill">${foes.length} FOES LEFT</span></div><div class="ticker">${battle.ticker.map(t => `<div class="ticker-line">${esc(t)}</div>`).join('')}</div><div class="battle-actions"><button id="chatBtn" class="pill" type="button">${chatOpen ? 'Chat Open' : 'Chat'}</button><button id="pauseBattleBtn" class="pill" type="button" ${busy ? 'disabled' : ''}>Pause &amp; Save</button><button id="retreatBtn" class="danger" type="button" ${busy ? 'disabled' : ''}>Leave Match</button></div>${chatPanel}`;
     $('tgtPrev').onclick = () => cycleTarget(-1); $('tgtNext').onclick = () => cycleTarget(1);
     $('atkWheel').onclick = playerAttackTarget; $('defWheel').onclick = playerDefendNow;
-    $('chatBtn').onclick = () => { chatOpen = !chatOpen; render(); };
+    $('chatBtn').onclick = () => {
+      chatOpen = !chatOpen;
+      if (chatOpen && battle?.serverMatchId) startChatPolling(battle.serverMatchId);
+      if (!chatOpen && chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+      render();
+    };
     $('pauseBattleBtn').onclick = pauseBattleToHangar;
-    if ($('closeChatBtn')) $('closeChatBtn').onclick = () => { chatOpen = false; render(); };
-    if ($('chatSendBtn')) $('chatSendBtn').onclick = () => { const inp = $('chatInp'); EphemeralChatLobby.send(inp.value); inp.value = ''; render(); };
+    if ($('closeChatBtn')) $('closeChatBtn').onclick = () => {
+      chatOpen = false;
+      if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+      render();
+    };
+    if ($('chatSendBtn')) $('chatSendBtn').onclick = async () => {
+      const inp = $('chatInp');
+      if (!inp?.value.trim()) return;
+      try {
+        if (battle?.serverMatchId) {
+          const opponent = battle.participants.find(p => p.userId && !p.isPlayer);
+          await EphemeralChatLobby.send(inp.value, opponent?.userId || null, battle.serverMatchId);
+          inp.value = '';
+          await EphemeralChatLobby.receive(battle.serverMatchId);
+          render();
+        } else {
+          await EphemeralChatLobby.send(inp.value);
+          inp.value = '';
+          render();
+        }
+      } catch (err) {
+        toast(err.message || 'Chat message could not be sent.', 2200);
+      }
+    };
     $('retreatBtn').onclick = deliberatelyLeaveBattle;
     return;
   }
@@ -131,9 +158,12 @@ function render() {
   if (radarOpen) {
     const networkEnabled = CareDiceNetwork.enabled();
     const accountPanel = networkEnabled
-      ? `<div class="glass"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:9px">ACCOUNT CONNECTED</b><button id="accountSignOutBtn" class="pill" type="button">Sign out</button></div><button id="refreshMatchesBtn" class="pill" type="button" style="margin-top:7px;width:100%">Refresh Matches</button>${pendingMatches.length ? pendingMatches.map(match => `<div class="glass" style="margin-top:6px;padding:7px"><b style="font-size:9px">${esc(match.status)} • ${esc(match.opponent_handle || 'OPP')}</b><div class="muted" style="font-size:8px">${esc(match.role)} • ${esc(match.phase || '')}</div>${match.status === 'pending_invite' && match.role === 'invitee' ? `<div style="display:flex;gap:5px;margin-top:5px"><button class="primary" type="button" data-match-accept="${esc(match.match_id)}">Accept</button><button class="danger" type="button" data-match-decline="${esc(match.match_id)}">Decline</button></div>` : match.status === 'active' ? `<button class="primary" type="button" style="margin-top:5px;width:100%" data-match-open="${esc(match.match_id)}">Open Match</button>` : ''}</div>`).join('') : '<div class="muted" style="font-size:8.5px;margin-top:6px">No pending or active matches.</div>'}</div>`
+      ? `<div class="glass"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:9px">ACCOUNT CONNECTED</b><button id="accountSignOutBtn" class="pill" type="button">Sign out</button></div><div style="display:flex;gap:6px;margin-top:7px"><button id="refreshMatchesBtn" class="pill" type="button" style="flex:1">Refresh Matches</button><button id="generalChatBtn" class="pill" type="button" style="flex:1">Chat</button></div>${pendingMatches.length ? pendingMatches.map(match => `<div class="glass" style="margin-top:6px;padding:7px"><b style="font-size:9px">${esc(match.status)} • ${esc(match.opponent_handle || 'OPP')}</b><div class="muted" style="font-size:8px">${esc(match.role)} • ${esc(match.phase || '')}</div>${match.status === 'pending_invite' && match.role === 'invitee' ? `<div style="display:flex;gap:5px;margin-top:5px"><button class="primary" type="button" data-match-accept="${esc(match.match_id)}">Accept</button><button class="danger" type="button" data-match-decline="${esc(match.match_id)}">Decline</button></div>` : match.status === 'active' ? `<button class="primary" type="button" style="margin-top:5px;width:100%" data-match-open="${esc(match.match_id)}">Open Match</button>` : ''}</div>`).join('') : '<div class="muted" style="font-size:8.5px;margin-top:6px">No pending or active matches.</div>'}</div>`
       : `<div class="glass"><b style="font-size:9px">DEVELOPMENT ACCOUNT</b><div class="friend-code" style="margin-top:7px"><input id="accountEmailInp" type="email" placeholder="Email" value="${esc(accountEmailDraft)}"><input id="accountPasswordInp" type="password" placeholder="Password" value="${esc(accountPasswordDraft)}"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="accountSignInBtn" type="button" style="flex:1">Sign in</button><button id="accountSignUpBtn" type="button" style="flex:1">Create account</button></div></div>`;
-    screen.innerHTML = `<div class="glass" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:10px">RADAR (${1 + selectedPeerIds.size}/8)</b><button id="scanBtn" class="pill" type="button" style="padding:3px 8px;font-size:9.5px" ${busy ? 'disabled' : ''}>Scan</button></div>${accountPanel}<div class="friend-code"><input id="friendCodeInp" maxlength="3" value="${esc(friendCodeDraft)}" placeholder="FRIEND CODE" autocomplete="off"><button id="friendCodeBtn" type="button" ${busy ? 'disabled' : ''}>Add</button></div>${peers.length ? peers.map(p => `<button class="glass peer-row ${selectedPeerIds.has(p.id) ? 'selected' : ''}" type="button" data-peer="${esc(p.id)}" ${p.available && !busy ? '' : 'disabled'}><div style="text-align:left"><b style="font-size:10.5px">${esc(p.handle)}</b> <span class="muted" style="font-size:9px">${p.level ? `LV ${p.level}` : 'FRIEND'}</span><div class="muted" style="font-size:8.5px">${p.available ? esc(p.rsvp) : 'BUSY'}</div></div><span style="font-size:9.5px;font-weight:800;color:${selectedPeerIds.has(p.id) ? 'var(--green)' : 'var(--cyan)'}">${selectedPeerIds.has(p.id) ? 'REMOVE' : 'PICK'}</span></button>`).join('') : '<div class="muted" style="text-align:center;padding:14px;font-size:10px">Tap Scan or add a friend code.</div>'}<div style="display:flex;gap:6px;margin-top:auto"><button id="inviteBtn" class="primary" type="button" style="flex:1;font-size:10px" ${selectedPeerIds.size && !busy ? '' : 'disabled'}>Invite (${selectedPeerIds.size})</button><button id="backHangarBtn" type="button" style="font-size:10px" ${busy ? 'disabled' : ''}>Back to Hangar</button></div>`;
+    const generalChatPanel = generalChatOpen
+      ? `<div class="chat-panel"><div class="chat-head"><b>Friend Chat</b><button id="closeGeneralChatBtn" class="pill" type="button">Close</button></div><div class="chat-log">${EphemeralChatLobby.messages.length ? EphemeralChatLobby.messages.map(m => `<div><b>${esc(m.by)}</b> ${esc(m.text)}</div>`).join('') : '<div class="muted">No saved chat records.</div>'}</div><div class="chat-send"><input id="generalChatInp" maxlength="160" placeholder="Message friend"><button id="generalChatSendBtn" type="button">Send</button></div></div>`
+      : '';
+    screen.innerHTML = `<div class="glass" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:10px">RADAR (${1 + selectedPeerIds.size}/8)</b><button id="scanBtn" class="pill" type="button" style="padding:3px 8px;font-size:9.5px" ${busy ? 'disabled' : ''}>Scan</button></div>${accountPanel}<div class="friend-code"><input id="friendCodeInp" maxlength="3" value="${esc(friendCodeDraft)}" placeholder="FRIEND CODE" autocomplete="off"><button id="friendCodeBtn" type="button" ${busy ? 'disabled' : ''}>Add</button></div>${peers.length ? peers.map(p => `<button class="glass peer-row ${selectedPeerIds.has(p.id) ? 'selected' : ''}" type="button" data-peer="${esc(p.id)}" ${p.available && !busy ? '' : 'disabled'}><div style="text-align:left"><b style="font-size:10.5px">${esc(p.handle)}</b> <span class="muted" style="font-size:9px">${p.level ? `LV ${p.level}` : 'FRIEND'}</span><div class="muted" style="font-size:8.5px">${p.available ? esc(p.rsvp) : 'BUSY'}</div></div><span style="font-size:9.5px;font-weight:800;color:${selectedPeerIds.has(p.id) ? 'var(--green)' : 'var(--cyan)'}">${selectedPeerIds.has(p.id) ? 'REMOVE' : 'PICK'}</span></button>`).join('') : '<div class="muted" style="text-align:center;padding:14px;font-size:10px">Tap Scan or add a friend code.</div>'}${generalChatPanel}<div style="display:flex;gap:6px;margin-top:auto"><button id="inviteBtn" class="primary" type="button" style="flex:1;font-size:10px" ${selectedPeerIds.size && !busy ? '' : 'disabled'}>Invite (${selectedPeerIds.size})</button><button id="backHangarBtn" type="button" style="font-size:10px" ${busy ? 'disabled' : ''}>Back to Hangar</button></div>`;
     $('scanBtn').onclick = async () => {
       selectedPeerIds.clear();
       if (CareDiceNetwork.enabled()) {
@@ -190,6 +220,53 @@ function render() {
         } catch (err) { toast(err.message || 'Could not refresh matches.', 2600); }
       };
     }
+    if ($('generalChatBtn')) {
+      $('generalChatBtn').onclick = async () => {
+        if (!selectedPeerIds.size) {
+          try {
+            const friends = await CareDiceNetwork.listFriends();
+            if (friends.length) {
+              chatRecipientId = friends[0].friend_user_id;
+            }
+          } catch (err) { toast(err.message || 'Could not find a chat friend.', 2200); }
+        } else {
+          chatRecipientId = [...selectedPeerIds][0];
+        }
+        if (!chatRecipientId) return toast('Pick a friend or add a friend code first.');
+        generalChatOpen = true;
+        EphemeralChatLobby.clear();
+        if (chatPollTimer) clearInterval(chatPollTimer);
+        await EphemeralChatLobby.receive(null).catch(() => {});
+        chatPollTimer = setInterval(() => {
+          if (generalChatOpen && radarOpen) {
+            EphemeralChatLobby.receive(null).then(() => render()).catch(() => {});
+          }
+        }, 4000);
+        render();
+      };
+    }
+    if ($('closeGeneralChatBtn')) {
+      $('closeGeneralChatBtn').onclick = () => {
+        generalChatOpen = false;
+        if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+        render();
+      };
+    }
+    if ($('generalChatSendBtn')) {
+      $('generalChatSendBtn').onclick = async () => {
+        const inp = $('generalChatInp');
+        if (!inp?.value.trim()) return;
+        if (!chatRecipientId) return toast('Pick a friend first.');
+        try {
+          await EphemeralChatLobby.send(inp.value, chatRecipientId, null);
+          inp.value = '';
+          await EphemeralChatLobby.receive(null);
+          render();
+        } catch (err) {
+          toast(err.message || 'Chat message could not be sent.', 2200);
+        }
+      };
+    }
     screen.querySelectorAll('[data-match-open]').forEach(button => {
       button.onclick = () => openNetworkMatch(button.dataset.matchOpen);
     });
@@ -233,8 +310,18 @@ function render() {
         toast(`Simulated friend request sent to ${peer.handle}.`, 2200);
       }
     };
-    $('backHangarBtn').onclick = () => { radarOpen = false; render(); };
-    screen.querySelectorAll('[data-peer]').forEach(b => { b.onclick = () => togglePeerSelection(b.dataset.peer); });
+    $('backHangarBtn').onclick = () => {
+      radarOpen = false;
+      generalChatOpen = false;
+      if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+      render();
+    };
+    screen.querySelectorAll('[data-peer]').forEach(b => {
+      b.onclick = () => {
+        togglePeerSelection(b.dataset.peer);
+        if (selectedPeerIds.size) chatRecipientId = b.dataset.peer;
+      };
+    });
     $('inviteBtn').onclick = sendInvitesAndStart; return;
   }
 

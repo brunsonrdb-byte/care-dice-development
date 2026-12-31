@@ -202,6 +202,10 @@ history.
   `https://brunsonrdb-byte.github.io/care-dice-development/od91.html`
 - Live Supabase development project:
   `wwcaxoqrmyxwrmmwyxqo`
+- Temporary friend and battle chat is wired to the in-memory chat UI. Sent
+  messages use the authenticated RPC queue; polling fetches queued messages and
+  acknowledgement deletes delivered rows. No chat transcript is stored locally
+  or retained after acknowledgement/expiry.
 - Cross-account development verification passed for account signup/sign-in,
   active handle reservation, friend requests and acceptance, 1v1 invite
   acceptance, server attack/defense resolution, and forfeit/winner rewards.

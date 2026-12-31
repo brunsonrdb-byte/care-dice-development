@@ -49,10 +49,46 @@ const FriendCodeProvider = {
 
 const EphemeralChatLobby = {
   messages: [],
-  send(text) {
+  async send(text, recipientId = null, matchId = null) {
     const clean = String(text || '').trim().slice(0, 160);
     if (!clean) return;
+    if (CareDiceNetwork.enabled()) {
+      if (!recipientId) throw new Error('Choose a chat recipient');
+      const clientMessageId = crypto.randomUUID();
+      await window.CareDiceSupabase.enqueueChat(
+        clientMessageId,
+        recipientId,
+        matchId,
+        clean
+      );
+    }
     this.messages.push({ by: 'YOU', text: clean, at: ClockProvider.nowEpochMs() });
+  },
+  async receive(matchId = null) {
+    if (!CareDiceNetwork.enabled()) return;
+    const ownUserId = window.CareDiceSupabase.currentUser()?.id;
+    const queued = await window.CareDiceSupabase.fetchChat(50);
+    const relevant = queued.filter(message =>
+      matchId ? message.match_id === matchId : message.match_id == null
+    );
+    if (!relevant.length) return;
+
+    for (const message of relevant) {
+      const duplicate = this.messages.some(item =>
+        item.clientMessageId === message.client_message_id
+      );
+      if (duplicate) continue;
+      this.messages.push({
+        by: message.sender_id === ownUserId ? 'YOU' : 'FRIEND',
+        text: String(message.body || '').slice(0, 1000),
+        at: Date.parse(message.created_at || '') || ClockProvider.nowEpochMs(),
+        clientMessageId: message.client_message_id
+      });
+    }
+
+    await window.CareDiceSupabase.acknowledgeChat(
+      relevant.map(message => message.message_id)
+    );
   },
   clear() { this.messages = []; }
 };
