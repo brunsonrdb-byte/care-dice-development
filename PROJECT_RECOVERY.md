@@ -209,6 +209,15 @@ history.
 - `supabase/tests/schema-proposal-chat.sql` passed against the disposable
   Supabase development database for general chat and active-match chat queue,
   recipient fetch, and acknowledgement/delete behavior.
+- Scheduled cleanup is enabled in the development project:
+  expired chat rows purge every five minutes, and terminal matches older than
+  30 days purge daily at 03:15 UTC.
+- `supabase/tests/schema-proposal-cleanup.sql` passed for expired-chat deletion,
+  live-chat preservation, and expired-terminal-match deletion.
+- Production account confirmation, password recovery, provider backups, and a
+  production Supabase project remain intentionally not enabled. Development
+  auth confirmation is separate and can be enabled for a later production
+  environment.
 - Cross-account development verification passed for account signup/sign-in,
   active handle reservation, friend requests and acceptance, 1v1 invite
   acceptance, server attack/defense resolution, and forfeit/winner rewards.
