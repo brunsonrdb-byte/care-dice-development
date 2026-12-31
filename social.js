@@ -124,6 +124,11 @@ const CareDiceNetwork = {
     await window.CareDiceSupabase.signOut();
   },
 
+  async signInWithOAuth(provider) {
+    if (!window.CareDiceSupabase) throw new Error('Development Supabase is unavailable');
+    return window.CareDiceSupabase.signInWithOAuth(provider);
+  },
+
   async resetPassword(email) {
     if (!window.CareDiceSupabase) throw new Error('Development Supabase is unavailable');
     return window.CareDiceSupabase.resetPassword(email);

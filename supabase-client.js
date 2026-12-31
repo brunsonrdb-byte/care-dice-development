@@ -44,6 +44,16 @@
     session = null;
   }
 
+  async function signInWithOAuth(provider) {
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { data, error } = await client.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo }
+    });
+    if (error) throw error;
+    return data;
+  }
+
   async function resetPassword(email) {
     const redirectTo = `${window.location.origin}${window.location.pathname}`;
     const { data, error } = await client.auth.resetPasswordForEmail(email, {
@@ -78,6 +88,7 @@
     signUp,
     signIn,
     signOut,
+    signInWithOAuth,
     resetPassword,
     updatePassword,
     rpc,

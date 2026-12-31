@@ -1,13 +1,85 @@
-function renderLogs() { $('logFeed').innerHTML = state.logs.slice().reverse().map(l => `<div>${esc(l)}</div>`).join(''); }
+function renderLogs() {
+  if ($('logFeed')) $('logFeed').innerHTML = state.logs.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('');
+}
 
 function render() {
   applyElapsedTime();
   $('hudClk').textContent = ClockProvider.format24h(state.clock);
-  $('devCallsignInp').value = state.devCallsignOverride || '';
+  if ($('devCallsignInp')) $('devCallsignInp').value = state.devCallsignOverride || '';
   $('amoled').classList.toggle('sleeping', Boolean(state.sleeping));
   $('alertLed').classList.toggle('on', view === 'battle' && battle?.phase === 'await_player_def');
 
   const bot = state.bot, screen = $('screen');
+  if (view === 'auth') {
+    const isSignup = accountMode === 'signup';
+    $('hudHp').textContent = 'ACCOUNT'; $('hudLv').textContent = 'SIGN IN';
+    $('modAtk').textContent = 'CARE'; $('modDef').textContent = 'BATTLE'; $('modLoy').textContent = 'LIVE';
+    screen.innerHTML = `
+      <div class="auth-brand">
+        <div class="auth-mark"><span></span></div>
+        <div>
+          <b>CARE DICE</b>
+          <small>Care. Battle. Stay connected.</small>
+        </div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button type="button" id="authSignInTab" class="${accountMode === 'signin' ? 'selected' : ''}">Sign in</button>
+          <button type="button" id="authSignUpTab" class="${accountMode === 'signup' ? 'selected' : ''}">Create account</button>
+        </div>
+        <div class="oauth-row">
+          <button type="button" id="googleSignInBtn" class="oauth-btn"><span>G</span> Continue with Google</button>
+          <button type="button" id="appleSignInBtn" class="oauth-btn"><span>●</span> Continue with Apple</button>
+        </div>
+        <div class="auth-divider"><span>or use email</span></div>
+        <label class="auth-field"><span>Email</span><input id="authEmailInp" type="email" autocomplete="email" value="${esc(accountEmailDraft)}" placeholder="you@example.com"></label>
+        <label class="auth-field"><span>Password</span><input id="authPasswordInp" type="password" autocomplete="${isSignup ? 'new-password' : 'current-password'}" value="${esc(accountPasswordDraft)}" placeholder="${isSignup ? 'At least 6 characters' : 'Your password'}"></label>
+        <button type="button" id="authEmailSubmit" class="primary auth-submit">${isSignup ? 'Create account' : 'Sign in'}</button>
+        ${isSignup ? '' : '<button type="button" id="authForgotBtn" class="auth-text-btn">Forgot password?</button>'}
+      </div>
+      <div class="auth-note">Your creature save stays on this phone. Multiplayer account and lobby data are separate.</div>`;
+    $('authSignInTab').onclick = () => { accountMode = 'signin'; render(); };
+    $('authSignUpTab').onclick = () => { accountMode = 'signup'; render(); };
+    $('authEmailInp').oninput = e => { accountEmailDraft = e.target.value; };
+    $('authPasswordInp').oninput = e => { accountPasswordDraft = e.target.value; };
+    $('googleSignInBtn').onclick = async () => {
+      try { await CareDiceNetwork.signInWithOAuth('google'); }
+      catch (err) { toast(err.message || 'Google sign-in is unavailable.', 2800); }
+    };
+    $('appleSignInBtn').onclick = async () => {
+      try { await CareDiceNetwork.signInWithOAuth('apple'); }
+      catch (err) { toast(err.message || 'Apple sign-in is unavailable.', 2800); }
+    };
+    $('authEmailSubmit').onclick = async () => {
+      if (!accountEmailDraft || accountPasswordDraft.length < 6) return toast('Enter email and a password of at least 6 characters.', 2600);
+      try {
+        if (accountMode === 'signup') {
+          const result = await CareDiceNetwork.signUp(accountEmailDraft, accountPasswordDraft);
+          if (!result.session) return toast('Account created. Check email to confirm sign-in.', 3600);
+        } else {
+          await CareDiceNetwork.signIn(accountEmailDraft, accountPasswordDraft);
+        }
+        view = !state.bot
+          ? 'picker'
+          : !state.bot.callsignLocked
+            ? 'callsign'
+            : !state.clock.configured
+              ? 'clock'
+              : 'hangar';
+        render();
+      } catch (err) { toast(err.message || 'Account action failed.', 2800); }
+    };
+    if ($('authForgotBtn')) {
+      $('authForgotBtn').onclick = async () => {
+        if (!accountEmailDraft) return toast('Enter your email first.');
+        try {
+          await CareDiceNetwork.resetPassword(accountEmailDraft);
+          toast('Password reset email sent.', 3200);
+        } catch (err) { toast(err.message || 'Reset email failed.', 2800); }
+      };
+    }
+    renderLogs(); return;
+  }
   if (view === 'death') {
     const loss = state.lastLoss || { templateId: ROBOTS[0].id, name: 'BOT', callsign: '---', level: 1, reason: 'destroyed' };
     const tpl = ROBOTS.find(r => r.id === loss.templateId) || ROBOTS[0];

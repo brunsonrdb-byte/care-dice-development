@@ -11,14 +11,14 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Care Dice — Creature Care & Multiplayer</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=mobile-ui">
 </head>
 <body>
 <div class="app">
   <div class="shell">
     <div class="bezel-top">
       <span id="alertLed" class="led" title="Attack Alert LED (Defender Only)"></span>
-      <span class="brand">ORBITAL DICE • 280×456</span>
+      <span class="brand">CARE DICE • MULTIPLAYER</span>
       <button id="sleepBtn" class="pwr-btn" type="button" title="Short: Sleep/Wake, Long: Deep Sleep">SLP</button>
     </div>
 
@@ -38,50 +38,19 @@
     </div>
   </div>
 
-  <aside class="companion">
-    <div class="panel">
-      <h2>Developer Panel (Test Overrides)</h2>
-      <div class="row" style="margin-bottom:10px">
-        <button id="navHangar" class="pill" type="button">Hangar</button>
-        <button id="navRadar" class="pill" type="button">Radar</button>
-        <button id="navPicker" class="pill" type="button">Switch Bot</button>
-        <label class="muted" style="margin-left:auto;display:flex;align-items:center;gap:6px">
-          DEV CALLSIGN
-          <input id="devCallsignInp" class="dev-inp" maxlength="3" placeholder="---">
-        </label>
-      </div>
-      <div class="row">
-        <button id="forceCritBtn" type="button">Force Crit (You)</button>
-        <button id="exportBtn" type="button">Export JSON</button>
-        <button id="importBtn" type="button">Import JSON</button>
-        <button id="resetBtn" class="danger" type="button">Factory Reset</button>
-      </div>
-      <p class="muted" style="margin:9px 0 0">
-        Development multiplayer can use Supabase with real accounts. Local creature saves remain on this device; dev callsign override does not alter a bot's permanent callsign.
-      </p>
-    </div>
-
-    <div class="panel">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 style="margin:0">Telemetry Log</h2>
-        <button id="toggleLogBtn" class="pill" type="button" style="padding:3px 9px;font-size:11px">Hide</button>
-      </div>
-      <div id="logFeed" class="log"></div>
-    </div>
-  </aside>
 </div>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="supabase-client.js?v=b146963"></script>
+<script src="supabase-client.js?v=mobile-ui"></script>
 <script src="combat.js"></script>
 <script src="creatures.js"></script>
 <script src="storage.js"></script>
-<script src="social.js?v=b146963"></script>
+<script src="social.js?v=mobile-ui"></script>
 <script src="controls.js"></script>
 <script src="care.js"></script>
-<script src="ui.js?v=b146963"></script>
+<script src="ui.js?v=mobile-ui"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -116,11 +85,12 @@ const ClockProvider = {
 
 
 let state = SaveStore.load();
-let view = !state.bot ? 'picker' : !state.bot.callsignLocked ? 'callsign' : !state.clock.configured ? 'clock' : 'hangar';
+let view = 'auth';
 let radarOpen = false, peers = [], selectedPeerIds = new Set(), pendingBotId = ROBOTS[0].id, pendingPackId = 'robots';
 let chatOpen = false, friendCodeDraft = '';
 let generalChatOpen = false, chatRecipientId = null;
 let accountEmailDraft = '', accountPasswordDraft = '';
+let accountMode = 'signin';
 let pendingMatches = [];
 let networkMatchId = null;
 let networkPollTimer = null, chatPollTimer = null;
@@ -246,7 +216,7 @@ function pulseBuzz() {
 
 function startRobotSelection(id) { pendingBotId = id; draftCallsign = ['A', 'C', 'E']; view = 'callsign'; render(); }
 
-function confirmCallsign() {
+async function confirmCallsign() {
   const tpl = ROBOTS.find(r => r.id === pendingBotId) || ROBOTS[0];
   const now = ClockProvider.nowEpochMs();
   const cs = SaveStore.cleanCallsign(draftCallsign.join(''));
@@ -266,6 +236,17 @@ function confirmCallsign() {
     lastTickAt: now, neglectMs: 0
   };
   state.lastLoss = null;
+  if (CareDiceNetwork.enabled()) {
+    try {
+      await CareDiceNetwork.reserveHandle(cs);
+    } catch (err) {
+      state.bot = null;
+      toast(err.message || 'That callsign could not be reserved.', 3000);
+      view = 'picker';
+      render();
+      return;
+    }
+  }
   radarOpen = false; selectedPeerIds.clear();
   view = state.clock.configured ? 'hangar' : 'clock';
   log(`Locked callsign ${cs} on ${tpl.name}.`);
@@ -282,7 +263,30 @@ function confirmClock() {
 setupControls();
 startRoaming();
 setInterval(() => { $('hudClk').textContent = ClockProvider.format24h(state.clock); if (state.bot && view === 'hangar' && !radarOpen && !state.sleeping && !busy) render(); }, 15000);
-render();
+async function bootAccountFirst() {
+  if (window.CareDiceSupabase) {
+    try {
+      const session = await window.CareDiceSupabase.refreshSession();
+      if (session?.user) {
+        view = !state.bot
+          ? 'picker'
+          : !state.bot.callsignLocked
+            ? 'callsign'
+            : !state.clock.configured
+              ? 'clock'
+              : 'hangar';
+      } else {
+        view = 'auth';
+      }
+    } catch {
+      view = 'auth';
+    }
+  } else {
+    view = 'auth';
+  }
+  render();
+}
+bootAccountFirst();
 </script>
 </body>
 </html>

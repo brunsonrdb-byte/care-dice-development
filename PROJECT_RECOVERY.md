@@ -225,6 +225,11 @@ history.
 - Live recovery verification passed against the development Supabase project:
   disposable account creation, password-reset request acceptance, and signed-in
   password change. The disposable account was removed after testing.
+- Account-first mobile UI now opens with sign-in/create-account choices,
+  Google/Apple OAuth buttons, email/password fields, and password recovery.
+  After authentication, users enter creature selection and callsign setup
+  before the hangar. The public developer panel has been removed; test-only
+  controls are not part of the normal player UI.
 - Cross-account development verification passed for account signup/sign-in,
   active handle reservation, friend requests and acceptance, 1v1 invite
   acceptance, server attack/defense resolution, and forfeit/winner rewards.
