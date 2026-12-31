@@ -222,6 +222,9 @@ history.
   and signed-in password changes. Password recovery redirects use the public
   PWA URL allow list; email delivery still depends on the Supabase project's
   provider/SMTP configuration.
+- Live recovery verification passed against the development Supabase project:
+  disposable account creation, password-reset request acceptance, and signed-in
+  password change. The disposable account was removed after testing.
 - Cross-account development verification passed for account signup/sign-in,
   active handle reservation, friend requests and acceptance, 1v1 invite
   acceptance, server attack/defense resolution, and forfeit/winner rewards.
