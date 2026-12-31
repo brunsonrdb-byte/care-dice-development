@@ -1,4 +1,4 @@
-const CACHE_NAME = 'care-dice-shell-v3';
+const CACHE_NAME = 'care-dice-shell-v4';
 const APP_SHELL = [
   './',
   './od91.html',

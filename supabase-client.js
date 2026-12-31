@@ -44,6 +44,22 @@
     session = null;
   }
 
+  async function resetPassword(email) {
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { data, error } = await client.auth.resetPasswordForEmail(email, {
+      redirectTo
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function updatePassword(password) {
+    const { data, error } = await client.auth.updateUser({ password });
+    if (error) throw error;
+    await refreshSession();
+    return data;
+  }
+
   async function rpc(name, args = {}) {
     await refreshSession();
     if (!session) throw new Error('Sign in required');
@@ -62,6 +78,8 @@
     signUp,
     signIn,
     signOut,
+    resetPassword,
+    updatePassword,
     rpc,
     currentUser,
     reserveHandle(handle) {
@@ -140,4 +158,7 @@
 
   window.CareDiceSupabase = api;
   refreshSession().catch(() => {});
+  client.auth.onAuthStateChange((_event, nextSession) => {
+    session = nextSession;
+  });
 })();

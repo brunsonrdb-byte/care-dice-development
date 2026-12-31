@@ -88,6 +88,20 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
+setTimeout(async () => {
+  if (window.location.hash.includes('type=recovery') && window.CareDiceNetwork?.enabled()) {
+    const password = prompt('Enter your new account password (at least 6 characters):');
+    if (password && password.length >= 6) {
+      try {
+        await CareDiceNetwork.updatePassword(password);
+        toast('Password updated.', 2200);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (err) {
+        toast(err.message || 'Password update failed.', 2600);
+      }
+    }
+  }
+}, 600);
 </script>
 <script>
 const ClockProvider = {

@@ -158,8 +158,8 @@ function render() {
   if (radarOpen) {
     const networkEnabled = CareDiceNetwork.enabled();
     const accountPanel = networkEnabled
-      ? `<div class="glass"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:9px">ACCOUNT CONNECTED</b><button id="accountSignOutBtn" class="pill" type="button">Sign out</button></div><div style="display:flex;gap:6px;margin-top:7px"><button id="refreshMatchesBtn" class="pill" type="button" style="flex:1">Refresh Matches</button><button id="generalChatBtn" class="pill" type="button" style="flex:1">Chat</button></div>${pendingMatches.length ? pendingMatches.map(match => `<div class="glass" style="margin-top:6px;padding:7px"><b style="font-size:9px">${esc(match.status)} • ${esc(match.opponent_handle || 'OPP')}</b><div class="muted" style="font-size:8px">${esc(match.role)} • ${esc(match.phase || '')}</div>${match.status === 'pending_invite' && match.role === 'invitee' ? `<div style="display:flex;gap:5px;margin-top:5px"><button class="primary" type="button" data-match-accept="${esc(match.match_id)}">Accept</button><button class="danger" type="button" data-match-decline="${esc(match.match_id)}">Decline</button></div>` : match.status === 'active' ? `<button class="primary" type="button" style="margin-top:5px;width:100%" data-match-open="${esc(match.match_id)}">Open Match</button>` : ''}</div>`).join('') : '<div class="muted" style="font-size:8.5px;margin-top:6px">No pending or active matches.</div>'}</div>`
-      : `<div class="glass"><b style="font-size:9px">DEVELOPMENT ACCOUNT</b><div class="friend-code" style="margin-top:7px"><input id="accountEmailInp" type="email" placeholder="Email" value="${esc(accountEmailDraft)}"><input id="accountPasswordInp" type="password" placeholder="Password" value="${esc(accountPasswordDraft)}"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="accountSignInBtn" type="button" style="flex:1">Sign in</button><button id="accountSignUpBtn" type="button" style="flex:1">Create account</button></div></div>`;
+      ? `<div class="glass"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:9px">ACCOUNT CONNECTED</b><button id="accountSignOutBtn" class="pill" type="button">Sign out</button></div><div style="display:flex;gap:6px;margin-top:7px"><button id="refreshMatchesBtn" class="pill" type="button" style="flex:1">Refresh Matches</button><button id="generalChatBtn" class="pill" type="button" style="flex:1">Chat</button></div><div style="display:flex;gap:6px;margin-top:6px"><button id="changePasswordBtn" class="pill" type="button" style="flex:1">Change password</button></div>${pendingMatches.length ? pendingMatches.map(match => `<div class="glass" style="margin-top:6px;padding:7px"><b style="font-size:9px">${esc(match.status)} • ${esc(match.opponent_handle || 'OPP')}</b><div class="muted" style="font-size:8px">${esc(match.role)} • ${esc(match.phase || '')}</div>${match.status === 'pending_invite' && match.role === 'invitee' ? `<div style="display:flex;gap:5px;margin-top:5px"><button class="primary" type="button" data-match-accept="${esc(match.match_id)}">Accept</button><button class="danger" type="button" data-match-decline="${esc(match.match_id)}">Decline</button></div>` : match.status === 'active' ? `<button class="primary" type="button" style="margin-top:5px;width:100%" data-match-open="${esc(match.match_id)}">Open Match</button>` : ''}</div>`).join('') : '<div class="muted" style="font-size:8.5px;margin-top:6px">No pending or active matches.</div>'}</div>`
+      : `<div class="glass"><b style="font-size:9px">DEVELOPMENT ACCOUNT</b><div class="friend-code" style="margin-top:7px"><input id="accountEmailInp" type="email" placeholder="Email" value="${esc(accountEmailDraft)}"><input id="accountPasswordInp" type="password" placeholder="Password" value="${esc(accountPasswordDraft)}"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="accountSignInBtn" type="button" style="flex:1">Sign in</button><button id="accountSignUpBtn" type="button" style="flex:1">Create account</button></div><button id="forgotPasswordBtn" class="pill" type="button" style="margin-top:6px;width:100%">Forgot password</button></div>`;
     const generalChatPanel = generalChatOpen
       ? `<div class="chat-panel"><div class="chat-head"><b>Friend Chat</b><button id="closeGeneralChatBtn" class="pill" type="button">Close</button></div><div class="chat-log">${EphemeralChatLobby.messages.length ? EphemeralChatLobby.messages.map(m => `<div><b>${esc(m.by)}</b> ${esc(m.text)}</div>`).join('') : '<div class="muted">No saved chat records.</div>'}</div><div class="chat-send"><input id="generalChatInp" maxlength="160" placeholder="Message friend"><button id="generalChatSendBtn" type="button">Send</button></div></div>`
       : '';
@@ -209,6 +209,27 @@ function render() {
       $('accountSignOutBtn').onclick = async () => {
         try { await CareDiceNetwork.signOut(); render(); toast('Signed out.'); }
         catch (err) { toast(err.message || 'Sign-out failed.', 2600); }
+      };
+    }
+    if ($('changePasswordBtn')) {
+      $('changePasswordBtn').onclick = async () => {
+        const password = prompt('Enter a new password (at least 6 characters):');
+        if (!password) return;
+        if (password.length < 6) return toast('Password must be at least 6 characters.');
+        try {
+          await CareDiceNetwork.updatePassword(password);
+          toast('Password changed.', 2200);
+        } catch (err) { toast(err.message || 'Password change failed.', 2600); }
+      };
+    }
+    if ($('forgotPasswordBtn')) {
+      $('forgotPasswordBtn').onclick = async () => {
+        const email = prompt('Enter your account email:');
+        if (!email) return;
+        try {
+          await CareDiceNetwork.resetPassword(email.trim());
+          toast('Password reset email sent.', 3200);
+        } catch (err) { toast(err.message || 'Could not send reset email.', 2600); }
       };
     }
     if ($('refreshMatchesBtn')) {
