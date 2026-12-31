@@ -198,6 +198,14 @@ history.
 - GitHub Pages deployment is enabled for the public development repository
   `brunsonrdb-byte/care-dice-development`; the workflow deploys the static PWA
   on pushes to `master`.
+- Live HTTPS PWA:
+  `https://brunsonrdb-byte.github.io/care-dice-development/od91.html`
+- Live Supabase development project:
+  `wwcaxoqrmyxwrmmwyxqo`
+- Cross-account development verification passed for account signup/sign-in,
+  active handle reservation, friend requests and acceptance, 1v1 invite
+  acceptance, server attack/defense resolution, and forfeit/winner rewards.
+  Disposable test accounts and matches were removed after the test.
 - Battle UI has a phone-visible Pause & Save control; pausing is not a forfeit
   and does not apply the deliberate-leave XP penalty. Resume remains available
   from the hangar. The saved snapshot preserves a pending player defense or
