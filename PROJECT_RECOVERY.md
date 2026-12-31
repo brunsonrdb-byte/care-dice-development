@@ -195,6 +195,9 @@ history.
   display mode, an app icon, and an offline app-shell cache. Multiplayer and
   account operations still require a network; PWA installation is the first
   phone entry path and is not a native App Store build.
+- GitHub Pages deployment is enabled for the public development repository
+  `brunsonrdb-byte/care-dice-development`; the workflow deploys the static PWA
+  on pushes to `master`.
 - Battle UI has a phone-visible Pause & Save control; pausing is not a forfeit
   and does not apply the deliberate-leave XP penalty. Resume remains available
   from the hangar. The saved snapshot preserves a pending player defense or
