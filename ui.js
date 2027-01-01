@@ -174,6 +174,7 @@ function render() {
   const shownCallsign = state.devCallsignOverride || bot.callsign;
   $('hudHp').textContent = `HP ${hudHpCur}/${hudHpMax}`;
   $('hudLv').textContent = `LV ${bot.level} • D${die}`;
+  $('modHp').textContent = `♥ ${hudHpCur}/${hudHpMax}`;
   $('modAtk').textContent = `ATK PEN -${hudAtkPen}`;
   $('modDef').textContent = `DEF PEN -${hudDefPen}`;
   $('modLoy').textContent = `LOY ${Math.round(bot.loyalty)}`;
@@ -353,7 +354,7 @@ function render() {
     ${phoneTheme.frame(tpl.type, tpl.id, habitat.id)}
     <button id="mapBtn" class="map-btn" type="button" aria-expanded="${sceneMapOpen}" aria-label="Map: ${esc(habitat.label)}">${phoneTheme.miniMap(sceneList, habitat.id)}</button>
     <div class="care-top">
-      <div class="glass name-card deco"><div class="name-head">${nameRow}<span class="muted">W${state.stats.wins} L${state.stats.losses}</span></div><div class="xp-wrap"><div class="xp-fill" style="width:${xpPct}%"></div></div></div>
+      <div class="glass name-card deco"><div class="name-head">${nameRow}<span class="muted">W${state.stats.wins} L${state.stats.losses}</span></div><div class="pet-stats"><span class="pet-hp">♥ ${hudHpCur}/${hudHpMax}</span><span class="pet-lv">LV ${bot.level} • D${die}</span><div class="xp-wrap"><div class="xp-fill" style="width:${xpPct}%"></div></div></div></div>
       <div class="care-overview glass"><div class="care-vitals">${careBars}</div><div class="care-needs ${dueNeeds.length ? 'due' : ''}">${careNeedsText}</div></div>
     </div>
     <div class="care-corners hangar-actions">${resumeBtn}<button id="playBtn" type="button" ${busy || playRemaining ? 'disabled' : ''}>${esc(playButtonText)}</button><button id="openRadarBtn" class="primary" type="button">Battle Lobby</button>${multiplayer.alertCount() ? `<span class="lobby-badge">${multiplayer.alertCount()}</span>` : ''}</div>
