@@ -1,8 +1,8 @@
 # Creature & Habitat Implementation Progress
 
-Resume file for the work described in `CREATURE_CUSTOMIZATION_PLAN.md`.
-Update after each milestone. No git is available in this environment, so
-there are no commits; do NOT publish, deploy, or enable backend settings.
+Historical log of the creature work in `CREATURE_CUSTOMIZATION_PLAN.md`.
+The game has since launched with 48 approved chibi creatures; for current
+status see `PROJECT_RECOVERY.md`.
 
 ## Scope (from the request)
 Creature variants, creature-specific care + play, naming, streamlined

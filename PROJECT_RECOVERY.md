@@ -448,9 +448,36 @@ multiplayer and simulated peers. Saves gained optional `nickname` and
   per user on the device (`SaveStore.owner`); they do not yet sync between phones,
   and there is no password reset.
 
+## Status at 2027-01-01 (recovery point `recovery-2027-01-01`)
+
+Live at https://brunsonrdb-byte.github.io/care-dice-development/od91.html
+(service worker cache `care-dice-shell-v25`).
+
+Added since the launch build:
+
+- Accounts, Abandon Care, theme colours, particle toggle, underwater habitats
+  and home screen install.
+- Lobby player list with online status and Add friend; iPhone notch spacing.
+- The account tag (friend code) now stays with the account across pets. Pet
+  names belong to one pet. The clock setup screen was replaced by device time.
+- Regressions: guest 7, combat 11, habitat 7, creature 28.
+- All migrations in `supabase/migrations/` are applied.
+
+Open items:
+
+- Not yet tested on two real phones.
+- No password reset, no save sync between phones, no push notifications.
+- Parked: paid custom habitats, ESP32 companion (see `DESIGN_PARKING_LOT.md`).
+
+Next phase: use a local Ollama model to save tokens (`AGENTS.md`, `TASK.md`).
+
+To return to this point: `git switch -c restore recovery-2027-01-01`. Untracked
+design files and a git bundle are in `E:\CareDice2-recovery\2027-01-01\`.
+Supabase data and saves on phones are not part of the recovery point.
+
 ## Resume Instructions
 
-Ask Copilot to resume Care Dice modularization from `E:\CareDice2`.
+Ask Copilot to resume Care Dice from `E:\CareDice2`.
 
 Before new changes:
 
