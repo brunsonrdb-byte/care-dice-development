@@ -24,7 +24,7 @@ Supabase handles accounts and multiplayer. `PROJECT_RECOVERY.md` has history.
 
 ## Testing
 Serve the repo root (`python -m http.server 4177`), open each page and read `#summary`:
-`tests/guest-regression.html` (7), `tests/combat-regression.html` (11),
+`tests/guest-regression.html` (7), `tests/combat-regression.html` (12),
 `tests/habitat-regression.html` (7), `tests/creature-regression.html` (28).
 `tests/local-preview.html` runs the game offline (`?battle` for a practice match).
 The tests and preview change browser storage for localhost.

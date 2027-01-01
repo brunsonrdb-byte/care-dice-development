@@ -110,6 +110,32 @@ test('Play care respects its cooldown and becomes available on time', () => {
   assertEqual(bot.loyalty, 53, 'Play rewards loyalty');
 });
 
+test('Time away leaves care waiting, and more after a long absence', () => {
+  const now = 100000000;
+  window.SaveStore = { save() {} };
+  window.isBattleActive = () => false;
+  const dueAfter = awayMs => {
+    state.bot = {
+      hp: 30, maxHp: 30, atkPenalty: 0, defPenalty: 0, clean: 90, energy: 90, oil: 90, loyalty: 60,
+      needs: { clean: false, charge: false, oil: false, repair: false },
+      lastService: { clean: 0, charge: 0, oil: 0, repair: 0 },
+      nextNeedAt: { clean: 1, charge: 2, oil: 3, repair: 4 },
+      lastTickAt: now - awayMs
+    };
+    const originalRandom = Math.random;
+    Math.random = () => 0.99;
+    try {
+      applyElapsedTime(now);
+      applyElapsedTime(now + 15000);
+    } finally {
+      Math.random = originalRandom;
+    }
+    return ['clean', 'charge', 'oil'].filter(key => state.bot.needs[key]);
+  };
+  assertArrayEqual(dueAfter(45 * 60000), ['clean'], 'Short absence');
+  assertArrayEqual(dueAfter(8 * 3600000), ['clean', 'charge', 'oil'], 'Long absence');
+});
+
 test('Critical grid contains the expected tile counts', () => {
   for (let roll = 0; roll < 20; roll += 1) {
     const grid = GameRules.createGrid();

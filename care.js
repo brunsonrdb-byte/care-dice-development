@@ -1,4 +1,5 @@
 const STATION_CARE_MAP = { charge:'charge', oil:'oil', shower:'clean', workbench:'repair' };
+const LONG_ABSENCE_MS = 6 * 3600000;
 
 function randomNeedIntervalMs() {
   return RULES.MIN_NEED_INTERVAL_MS + Math.floor(Math.random() * (RULES.MAX_NEED_INTERVAL_MS - RULES.MIN_NEED_INTERVAL_MS));
@@ -52,18 +53,16 @@ function applyElapsedTime(now = ClockProvider.nowEpochMs()) {
   bot.energy = Math.max(0, +(bot.energy - hours * 2.8).toFixed(1));
   bot.oil = Math.max(0, +(bot.oil - hours * 2.2).toFixed(1));
 
-  // Enforce at most ONE active routine care station (clean/charge/oil) at a time
+  // Live play asks for one routine station at a time; after a long absence they are all waiting.
   const routineKeys = ['clean', 'charge', 'oil'];
-  const activeRoutine = routineKeys.filter(k => bot.needs[k]);
-  if (activeRoutine.length > 1) {
-    const keep = activeRoutine[0];
-    for (const k of routineKeys) if (k !== keep) bot.needs[k] = false;
-  }
-  if (!bot.needs.clean && !bot.needs.charge && !bot.needs.oil) {
+  if (elapsedMs >= LONG_ABSENCE_MS) {
+    for (const k of routineKeys) bot.needs[k] = true;
+  } else if (!bot.needs.clean && !bot.needs.charge && !bot.needs.oil) {
     const eligible = routineKeys
       .filter(k => now >= (bot.nextNeedAt[k] || 0) && (now - (bot.lastService[k] || 0)) >= RULES.MIN_SERVICE_GAP_MS)
       .sort((a, b) => (bot.nextNeedAt[a] || 0) - (bot.nextNeedAt[b] || 0));
-    if (eligible.length && Math.random() < 0.65) {
+    // The chance only applies to live ticks; a longer absence always leaves something to do.
+    if (eligible.length && (elapsedMs >= RULES.MAX_NEED_INTERVAL_MS || Math.random() < 0.65)) {
       bot.needs[eligible[0]] = true;
     }
     for (const k of eligible) {
