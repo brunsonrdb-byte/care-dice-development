@@ -1,0 +1,19 @@
+{
+  "name": "Care Dice",
+  "short_name": "Care Dice",
+  "description": "A phone-first creature care and multiplayer combat game.",
+  "start_url": "./od91.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

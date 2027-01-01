@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Care Dice Creature Regression Tests</title>
+</head>
+<body>
+  <h1>Creature regression tests</h1>
+  <p id="summary">Running tests...</p>
+  <ol id="results"></ol>
+  <script>
+    (async () => {
+      const app = await (await fetch('../od91.html')).text();
+      const base = new URL('../', location.href).href;
+      const setup = `
+        const values = {};
+        Object.defineProperty(window, 'localStorage', { value: {
+          getItem(key) { return Object.hasOwn(values, key) ? values[key] : null; },
+          setItem(key, value) { values[key] = String(value); },
+          removeItem(key) { delete values[key]; }
+        } });
+        Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => ({}) } });
+      `;
+      const check = `
+        (async () => {
+          const results = [];
+          const test = (name, condition) => results.push({ name, passed: Boolean(condition) });
+          const tick = ms => new Promise(resolve => setTimeout(resolve, ms));
+          try {
+            await tick(50);
+            test('13 animal types and 81 unique variants', ANIMAL_TYPES.length === 13 && ANIMAL_ROSTER.length === 81 && new Set(ANIMAL_ROSTER.map(c => c.id)).size === 81);
+            test('Launch roster has the 48 approved creatures, all with art', LAUNCH_ROSTER.length === 48 && LAUNCH_ROSTER.every(c => CHIBI_ART[c.id]));
+            test('Every animal type has care wording, a play pool of 4+ and a food idea per variant', ANIMAL_TYPES.every(t => t.play.length >= 4 && ['charge','oil','shower','workbench'].every(k => t.care[k].label)) && ANIMAL_ROSTER.every(c => c.food));
+            test('Every variant renders a balanced SVG', ANIMAL_ROSTER.every(c => { const s = renderCreatureSvg(c); return s.startsWith('\\n    <svg') && !/undefined|NaN/.test(s) && (s.match(/<g\\b/g) || []).length === (s.match(/<\\/g>/g) || []).length; }));
+            test('Legacy robot roster is unchanged for simulated peers', ROBOTS.length === 24 && ROBOTS.every(r => r.kind !== 'animal'));
+            test('Polar bear has a species-specific rest action', creatureProfile('bear_polar').stations.workbench.label === 'COOL REST' && creatureProfile('bear_brown').stations.workbench.label === 'DEN');
+            test('Wild archetype exposes bears with 8 variants', ANIMAL_ROSTER.filter(c => c.type === 'bear').length === 8);
+
+            // Legacy save without the new fields
+            localStorage.setItem(SAVE_KEY, JSON.stringify({ schemaVersion: 3, clock: { configured: true, offsetSec: 0, anchoredAt: Date.now() }, bot: { templateId: 'beep', name: 'BEEP-01', callsign: 'OLD', callsignLocked: true, level: 2, xp: 5, hp: 38, maxHp: 38, clean: 80, energy: 80, oil: 80, loyalty: 60, atkPenalty: 0, defPenalty: 0, disabledTiles: [], grid: [], lastTickAt: Date.now() }, stats: {}, logs: [] }));
+            state = SaveStore.load();
+            view = 'hangar';
+            render();
+            test('Existing robot save still loads and keeps its robot stations', state.bot.level === 2 && state.bot.nickname === '' && document.querySelector('[data-st="charge"]').textContent.includes('DOCK'));
+            test('Existing robot keeps one play action', document.getElementById('playBtn').textContent.includes('TRAIN TOGETHER'));
+            test('Battle Lobby wording replaces Radar', document.getElementById('openRadarBtn').textContent === 'Battle Lobby');
+
+            // Streamlined selection and naming
+            state = SaveStore.load(); state.bot = null; state.clock.configured = true;
+            view = 'picker'; render();
+            document.querySelector('[data-type="bear"]').click();
+            test('Picker shows the launch bears after one tap, with all ten families visible', document.querySelectorAll('[data-pick]').length === 6 && document.querySelectorAll('[data-type]').length === 10);
+            document.querySelector('[data-pick="bear_polar"]').click();
+            test('Choosing a variant goes to name and callsign', view === 'callsign' && document.getElementById('nicknameInp'));
+            const input = document.getElementById('nicknameInp');
+            input.value = '  Pip<b>  ';
+            input.dispatchEvent(new Event('input'));
+            await confirmCallsign();
+            test('Custom name is cleaned and saved', state.bot.nickname === 'Pipb' && state.bot.templateId === 'bear_polar' && state.bot.name === 'Polar Bear Cub');
+            test('Name is shown on the care screen', document.querySelector('.glass b').textContent.includes('Pipb'));
+            document.getElementById('renameBtn').click();
+            document.getElementById('renameInp').value = 'Snowy';
+            document.getElementById('renameForm').dispatchEvent(new Event('submit', { cancelable: true }));
+            test('Creature can be renamed and persists', state.bot.nickname === 'Snowy' && SaveStore.load().bot.nickname === 'Snowy');
+
+            // Play pool
+            const pool = creatureProfile('bear_polar').play;
+            render();
+            const shown = state.bot.playChoice;
+            render();
+            test('Play choice is stable across refreshes', shown && state.bot.playChoice === shown && pool.some(p => p.id === shown));
+            const before = state.bot.loyalty;
+            document.getElementById('playBtn').click();
+            test('Play rewards loyalty and advances to a different activity', state.bot.loyalty > before && state.bot.playChoice !== shown && pool.length > 1);
+            test('Play still has its cooldown', document.getElementById('playBtn').disabled);
+
+            // Care and habitats
+            const xp = state.bot.xp;
+            state.bot.needs.charge = true; state.bot.lastService.charge = 0;
+            document.querySelector('[data-st="charge"]').click();
+            test('Care still awards the same XP and logs creature-specific text', state.bot.xp === xp + RULES.CARE_XP_REWARD && state.logs.some(l => l.includes('Snowy enjoyed a hearty meal')));
+            document.getElementById('mapBtn').click();
+            const places = [...document.querySelectorAll('[data-scene]')];
+            test('Every habitat is on the map', places.length === CARE_HABITATS.length && new Set(places.map(p => p.dataset.scene)).size === places.length);
+            test('Wild creature lists its own archetype first', places[0].dataset.scene === groupedHabitats('wild')[0].habitats[0].id);
+            document.querySelector('[data-scene="cat_sunny_window_nook"]').click();
+            test('A bear can choose a habitat from another collection', state.careHabitat === 'cat_sunny_window_nook' && document.querySelector('.habitat-cat_sunny_window_nook') && !document.querySelector('.scene-map'));
+            document.querySelector('.habitat-landscape').dispatchEvent(new Event('click'));
+            test('Tapping the scene shows its notice', document.getElementById('toast').textContent === habitatById('cat_sunny_window_nook').tap.text);
+            state.bot.templateId = 'fox_moon';
+            render();
+            const foxScenes = FAMILY_SCENES.fox;
+            test('A fox falls back to its first scene from another saved habitat', document.querySelector('.habitat-' + foxScenes[0].id));
+            document.getElementById('mapBtn').click();
+            test('A fox map shows only its five scenes', document.querySelectorAll('[data-scene]').length === 5);
+            document.querySelector('[data-scene="' + foxScenes[2].id + '"]').click();
+            const prop = document.querySelector('.prop');
+            prop.dispatchEvent(new Event('click', { bubbles: true }));
+            test('Tapping a scene object animates it and shows its message', state.careHabitat === foxScenes[2].id && prop.classList.contains('on') && document.getElementById('toast').textContent === prop.dataset.tip);
+            test('Combat rules are unchanged', RULES.BASE_HP === 30 && RULES.HP_PER_LEVEL === 8 && RULES.CRIT_THRESHOLD === 5 && RULES.MAX_PENALTY === 4);
+          } catch (error) {
+            results.push({ name: error.stack || error.message, passed: false });
+          }
+          parent.postMessage({ creatureResults: results }, '*');
+        })();
+      `;
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.sandbox = 'allow-scripts';
+      frame.srcdoc = app
+        .replace('<head>', '<head><base href="' + base + '">')
+        .replace('<script src="config.js"><\/script>', '<script>' + setup + '<\/script><script src="config.js"><\/script>')
+        .replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>', '')
+        .replace('</body>', '<script>' + check + '<\/script></body>');
+      const timeout = setTimeout(() => {
+        document.getElementById('summary').textContent = 'Test timed out';
+        frame.remove();
+      }, 9000);
+      window.addEventListener('message', event => {
+        if (event.source !== frame.contentWindow || !event.data?.creatureResults) return;
+        clearTimeout(timeout);
+        const results = event.data.creatureResults;
+        for (const result of results) {
+          const item = document.createElement('li');
+          item.textContent = (result.passed ? 'PASS' : 'FAIL') + ' - ' + result.name;
+          document.getElementById('results').appendChild(item);
+        }
+        const failed = results.filter(result => !result.passed).length;
+        document.getElementById('summary').textContent = (results.length - failed) + ' passed, ' + failed + ' failed';
+        frame.remove();
+      });
+      document.body.appendChild(frame);
+    })().catch(error => {
+      document.getElementById('summary').textContent = 'Test setup failed: ' + error.message;
+    });
+  </script>
+</body>
+</html>

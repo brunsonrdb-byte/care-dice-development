@@ -162,6 +162,8 @@ function stationTap(kind) {
   if (xpGain > 0) {
     bot.loyalty = Math.min(100, +(bot.loyalty + 5).toFixed(1));
     adjustXp(xpGain, `${careKey} station`);
+    const careLine = creatureProfile(bot.templateId).stations[kind]?.line;
+    if (careLine) log(`${creatureDisplayName(bot)} ${careLine}.`);
     toast(`+${xpGain} XP • LOY +5`);
   } else {
     toast('Already repaired (0 XP).', 1400);
@@ -173,21 +175,22 @@ function playWithCreature() {
   const bot = state.bot;
   if (!bot || busy || isBattleActive()) return;
   const now = ClockProvider.nowEpochMs();
+  const profile = creatureProfile(bot.templateId);
+  const activity = ensurePlayChoice(bot, profile.play) || profile.play[0];
   const result = applyPlayCare(bot, now);
   if (!result.played) {
     toast(`Ready to play in ${Math.ceil(result.remainingMs / 60000)}m.`, 1800);
     return;
   }
 
-  const tpl = ROBOTS.find(creature => creature.id === bot.templateId) || ROBOTS[0];
-  const pack = SKIN_PACKS[tpl.pack] || ACTIVE_SKIN;
   botPos.hop = true;
   applyActorTransform();
   setTimeout(() => { botPos.hop = false; applyActorTransform(); }, 420);
   spawnFx('play');
   bot.lastTickAt = now;
+  advancePlayChoice(bot, profile.play);
   SaveStore.save(state);
-  log(`${tpl.name} enjoyed ${pack.play.action.toLowerCase()}.`);
-  toast(result.loyaltyGain ? `+${result.loyaltyGain} LOY • ${pack.play.action}` : `${pack.play.action} • LOY MAX`, 2200);
+  log(`${creatureDisplayName(bot)} ${activity.text ? (profile.type ? activity.text : `enjoyed ${activity.text}`) : 'played'}.`);
+  toast(result.loyaltyGain ? `+${result.loyaltyGain} LOY • ${activity.action}` : `${activity.action} • LOY MAX`, 2200);
   render();
 }

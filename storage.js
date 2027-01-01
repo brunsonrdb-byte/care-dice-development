@@ -11,7 +11,7 @@ const SaveStore = {
       clock: { configured: false, offsetSec: 0, anchoredAt: now },
       bot: null, lastLoss: null, activeBattle: null, devCallsignOverride: '',
       stats: { wins: 0, losses: 0, brawls: 0, streak: 0, permadeaths: 0 },
-      logs: ['Boot complete. Select one of 6 robots.']
+      logs: ['Boot complete. Choose a creature.']
     };
   },
   load() {
@@ -24,7 +24,9 @@ const SaveStore = {
       const migratedBot = parsed.bot ? {
         ...parsed.bot,
         callsign: parsed.bot.callsign ? this.cleanCallsign(parsed.bot.callsign) : this.cleanCallsign(parsed.handle || 'ACE'),
-        callsignLocked: Boolean(parsed.bot.callsignLocked ?? parsed.bot.callsign)
+        callsignLocked: Boolean(parsed.bot.callsignLocked ?? parsed.bot.callsign),
+        nickname: typeof cleanNickname === 'function' ? cleanNickname(parsed.bot.nickname) : '',
+        playChoice: typeof parsed.bot.playChoice === 'string' ? parsed.bot.playChoice : null
       } : null;
       return {
         ...base, ...parsed, schemaVersion: 3,

@@ -31,11 +31,21 @@
     return data;
   }
 
-  async function signIn(email, password) {
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
+  async function signIn(email, password, captchaToken) {
+    const { data, error } = await client.auth.signInWithPassword({
+      email, password, options: { captchaToken }
+    });
     if (error) throw error;
     session = data.session;
     return data;
+  }
+
+  async function signInAnonymously(captchaToken) {
+    const { data, error } = await client.auth.signInAnonymously({ options: { captchaToken } });
+    if (error) throw error;
+    if (!data.session?.user) throw new Error('Guest session was not created');
+    session = data.session;
+    return data.session;
   }
 
   async function signOut() {
@@ -87,6 +97,7 @@
     refreshSession,
     signUp,
     signIn,
+    signInAnonymously,
     signOut,
     signInWithOAuth,
     resetPassword,
@@ -105,11 +116,29 @@
     listFriends() {
       return rpc('list_friend_handles');
     },
+    listFriendRequests() {
+      return rpc('list_friend_requests');
+    },
+    respondFriend(requestId, accept) {
+      return rpc('respond_to_friend_request', { p_request_id: requestId, p_accept: accept });
+    },
+    listFriendLooks() {
+      return rpc('list_friend_looks');
+    },
+    setOwnLook(templateId, habitatId) {
+      return rpc('set_own_look', { p_template_id: templateId, p_habitat_id: habitatId });
+    },
+    acknowledgeMatch(matchId) {
+      return rpc('acknowledge_match_result', { p_match_id: matchId });
+    },
     createInvite(friendUserId, battleProfile) {
       return rpc('create_1v1_invite', {
         p_friend_user_id: friendUserId,
         p_battle_profile: battleProfile
       });
+    },
+    cancelInvite(matchId) {
+      return rpc('cancel_1v1_invite', { p_match_id: matchId });
     },
     respondToInvite(matchId, accept, battleProfile = null) {
       return rpc('respond_to_match_invite', {
@@ -168,7 +197,6 @@
   });
 
   window.CareDiceSupabase = api;
-  refreshSession().catch(() => {});
   client.auth.onAuthStateChange((_event, nextSession) => {
     session = nextSession;
   });

@@ -81,6 +81,7 @@ const WHEEL_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
 function renderCreatureSvg(bot, ko = false, mood = 'normal') {
+  if (bot.kind === 'animal') return renderAnimalSvg(bot, ko, mood);
   const ears = {
     round: `<circle cx="23" cy="34" r="7" fill="${bot.accent}"/><circle cx="77" cy="34" r="7" fill="${bot.accent}"/>`,
     coil:  `<rect x="17" y="20" width="8" height="22" rx="4" fill="${bot.accent}"/><rect x="75" y="20" width="8" height="22" rx="4" fill="${bot.accent}"/>`,

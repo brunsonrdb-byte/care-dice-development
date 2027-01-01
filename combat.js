@@ -80,6 +80,8 @@ async function deliberatelyLeaveBattle() {
   if (battle.serverMatchId) {
     try {
       await CareDiceNetwork.leaveMatch(battle.serverMatchId, battle.serverTurnVersion);
+      state.settledMatches = [...(state.settledMatches || []), battle.serverMatchId].slice(-50);
+      window.CareDiceSupabase.acknowledgeMatch?.(battle.serverMatchId)?.catch(() => {});
       toast('Match forfeited: -11 XP.', 2800);
       state.stats.losses += 1;
       state.stats.brawls += 1;
@@ -159,7 +161,7 @@ async function sendInvitesAndStart() {
     hp: clampHp(bot.hp, bot.maxHp), maxHp: bot.maxHp, atkPen: bot.atkPenalty, defPen: bot.defPenalty,
     grid: bot.grid, usedTiles: bot.disabledTiles, alive: true, init: entry.init
   } : {
-    id: entry.id, handle: entry.handle, level: entry.level, isPlayer: false,
+    id: entry.id, handle: entry.handle, level: entry.level, isPlayer: false, templateId: entry.templateId,
     hp: GameRules.maxHpForLevel(entry.level), maxHp: GameRules.maxHpForLevel(entry.level),
     atkPen: 0, defPen: 0, grid: GameRules.createGrid(), usedTiles: [], alive: true, init: entry.init
   });
@@ -184,7 +186,7 @@ async function sendInvitesAndStart() {
   await driveBattleLoop();
 }
 
-function pushTicker(line) { if (!battle) return; battle.ticker.push(line); if (battle.ticker.length > 3) battle.ticker.shift(); }
+function pushTicker(line) { if (!battle || battle.ticker[battle.ticker.length - 1] === line) return; battle.ticker.push(line); if (battle.ticker.length > 3) battle.ticker.shift(); }
 
 function reconcileNetworkSnapshot(snapshot) {
   if (!snapshot?.participants || !snapshot.match_id) return false;
@@ -208,10 +210,13 @@ function reconcileNetworkSnapshot(snapshot) {
 
   const ownGrid = ownProfile.grid || state.bot?.grid || [];
   const ownUsed = ownProfile.used_tiles || state.bot?.disabledTiles || [];
+  const opponentLook = multiplayer.lookOf(opponent.user_id);
+  const before = battle?.serverMatchId === snapshot.match_id ? battle : null;
 
   battleSessionId += 1;
   battle = {
     serverMatchId: snapshot.match_id,
+    syncKey: networkSyncKey(snapshot),
     serverTurnVersion: Number(snapshot.turn_version || 0),
     serverPhase: snapshot.battle_state?.phase || 'await_attack',
     participants: [
@@ -235,6 +240,8 @@ function reconcileNetworkSnapshot(snapshot) {
         handle: opponent.handle,
         level: opponentLevel,
         isPlayer: false,
+        templateId: opponentLook.templateId,
+        habitatId: opponentLook.habitatId,
         hp: clampHp(Number(opponentProfile.hp || 1), GameRules.maxHpForLevel(opponentLevel)),
         maxHp: GameRules.maxHpForLevel(opponentLevel),
         atkPen: Number(opponentProfile.atk_pen || 0),
@@ -260,8 +267,17 @@ function reconcileNetworkSnapshot(snapshot) {
     critical: null,
     lastAtk: snapshot.battle_state?.pending_attack || '-',
     lastDef: '-',
-    ticker: [`SYNCED MATCH ${snapshot.match_id.slice(0, 8)}`, `TURN ${snapshot.turn_version}`, `PHASE ${snapshot.battle_state?.phase || 'ready'}`]
+    ticker: []
   };
+  const [mine, theirs] = battle.participants;
+  if (before) {
+    battle.ticker = [...before.ticker];
+    before.participants.forEach(old => {
+      const now = battle.participants.find(p => p.userId === old.userId);
+      if (now && now.hp < old.hp) pushTicker(`${now.handle} TOOK ${old.hp - now.hp} DMG`);
+    });
+  }
+  pushTicker(snapshot.current_turn_user_id === ownUserId ? `YOUR MOVE, ${mine.handle}` : `WAITING FOR ${theirs.handle}`);
 
   const phase = snapshot.battle_state?.phase;
   if (phase === 'await_critical_roll') {
@@ -297,7 +313,7 @@ function reconcileNetworkSnapshot(snapshot) {
   radarOpen = false;
   view = 'battle';
   busy = false;
-  chatOpen = false;
+  chatOpen = chatOpen && Boolean(before);
   persistBattleSnapshot();
   startNetworkPolling(snapshot.match_id);
   render();
@@ -311,6 +327,7 @@ async function openNetworkMatch(matchId) {
   try {
     const snapshot = await CareDiceNetwork.getSnapshot(matchId);
     networkMatchId = matchId;
+    if (await closeFinishedMatch(snapshot)) return;
     reconcileNetworkSnapshot(snapshot);
   } catch (err) {
     busy = false;
@@ -319,10 +336,29 @@ async function openNetworkMatch(matchId) {
   }
 }
 
+const networkSyncKey = snapshot => `${snapshot.status}|${snapshot.turn_version}|${snapshot.battle_state?.phase}`;
+
+async function closeFinishedMatch(snapshot) {
+  if (snapshot?.status !== 'completed' && snapshot?.status !== 'abandoned') return false;
+  busy = false;
+  if (snapshot.status === 'completed') await multiplayer.settle(snapshot);
+  else {
+    abortBattleToHangar('hangar', true);
+    render();
+    toast('That battle was cancelled.', 2600);
+  }
+  return true;
+}
+
 async function refreshNetworkMatch() {
-  if (!battle?.serverMatchId) return;
+  const matchId = battle?.serverMatchId;
+  if (!matchId) return;
   try {
-    const snapshot = await CareDiceNetwork.getSnapshot(battle.serverMatchId);
+    const snapshot = await CareDiceNetwork.getSnapshot(matchId);
+    if (battle?.serverMatchId !== matchId || view !== 'battle') return;
+    if (await closeFinishedMatch(snapshot)) return;
+    // Nothing new: leave the screen (and its animations) alone.
+    if (battle.syncKey === networkSyncKey(snapshot) && !busy) return;
     reconcileNetworkSnapshot(snapshot);
   } catch (err) {
     toast(err.message || 'Could not refresh match.', 1800);
@@ -609,7 +645,7 @@ async function executeExchange(attackerIdx, defenderIdx) {
   const atk = b.participants[attackerIdx], def = b.participants[defenderIdx];
   if (!atk || !def || !atk.alive || !def.alive) return;
 
-  busy = true; b.phase = 'animating'; b.activePair = { atkHandle: atk.handle, defHandle: def.handle }; b.lastAtk = '?';
+  busy = true; b.phase = 'animating'; b.activePair = { atkId: atk.id, defId: def.id, atkHandle: atk.handle, defHandle: def.handle }; b.lastAtk = '?';
   pushTicker(`TURN: ${atk.handle}`); pushTicker(`TARGET: ${def.handle}`); pushTicker('ATTACK SENT');
   persistBattleSnapshot();
   render();

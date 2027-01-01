@@ -79,8 +79,13 @@ history.
 - Run it by opening `http://127.0.0.1:4177/tests/combat-regression.html` while
   the local preview server is running.
 - Added a catalog data file and schema for 30 named creatures and 60 named
-  backgrounds. The content is staged for the later distinct-body and
-  environment-rendering work; it is not yet connected to the in-game picker.
+  backgrounds. Most catalog concepts are not yet connected to the game.
+- The local care screen has a saved habitat picker with simple illustrated
+  garden, meadow, autumn forest, and desert scenes. The latter three use
+  catalog IDs, but the picker does not dynamically load the catalog.
+- Creature archetypes, individualized care and play, habitat customization,
+  creature-neutral navigation, and the proposed implementation sequence are
+  captured in [Creature Customization Plan](CREATURE_CUSTOMIZATION_PLAN.md).
 - Run its integrity checks at
   `http://127.0.0.1:4177/tests/content-catalog.html` while the preview server
   is running.
@@ -121,8 +126,9 @@ history.
 - Friendships belong to the player account and persist when a creature dies.
   The next creature gets a new three-character handle, so the handle is
   separate from the stable account identity.
-- Require Google or Apple sign-in before a player starts. Exact provider
-  support is not yet selected.
+- Start players with guest accounts; Google and Apple sign-in are deferred.
+  Guest multiplayer identities and local creature saves may be lost when
+  browser data is cleared or the player changes devices.
 - Future ESP32 account access will need a different approach, likely linking
   or pairing through the player's phone; this is not part of the current build.
 - The radar becomes a simple lobby showing friends who appear online. Initial
@@ -225,11 +231,16 @@ history.
 - Live recovery verification passed against the development Supabase project:
   disposable account creation, password-reset request acceptance, and signed-in
   password change. The disposable account was removed after testing.
-- Account-first mobile UI now opens with sign-in/create-account choices,
-  Google/Apple OAuth buttons, email/password fields, and password recovery.
-  After authentication, users enter creature selection and callsign setup
-  before the hangar. The public developer panel has been removed; test-only
-  controls are not part of the normal player UI.
+- Guest onboarding uses Cloudflare Turnstile verification. The development
+  Supabase project requires CAPTCHA configuration and anonymous sign-ins;
+  the live flow still needs end-to-end testing. Existing sessions are
+  preserved. An existing creature with an
+  unavailable callsign is not overwritten; the player can retry or restore an
+  existing email account. Guest recovery and cross-device transfer are not
+  implemented.
+- `tests/guest-regression.html` exercises mocked guest startup, session reuse,
+  verification, error reporting, and existing-save conflict handling. It does
+  not verify the live CAPTCHA or multiplayer service.
 - Cross-account development verification passed for account signup/sign-in,
   active handle reservation, friend requests and acceptance, 1v1 invite
   acceptance, server attack/defense resolution, and forfeit/winner rewards.
@@ -412,6 +423,27 @@ run passed all 11 checks.
 The content catalog integrity page is at
 `http://127.0.0.1:4177/tests/content-catalog.html`; the latest run passed all
 10 checks.
+
+## Creature & Habitat Update
+
+`animals.js` (12 animal types, 74 variants, per-type care and play, SVG
+renderer) and `habitats.js` (152 habitats grouped by archetype, selectable by
+any creature) sit beside the legacy `ROBOTS` roster, which still drives
+multiplayer and simulated peers. Saves gained optional `nickname` and
+`playChoice` fields (schema stays v3). Growth is not implemented. See
+`CREATURE_IMPLEMENTATION_PROGRESS.md` for status and open decisions.
+`tests/creature-regression.html` covers it; all test pages passed on the latest run.
+## Launch build (cozy phone UI and real multiplayer)
+
+- 48 approved chibi creatures, habitat dice (`habitat-dice.js`), two-sided
+  battle (`phone-battle.js`). The original device UI is preserved in `esp32-ui/`.
+- `multiplayer.js` handles the Battle Lobby (friend codes, requests, challenges,
+  chat), 4-second polling and applying match results once.
+- `supabase/migrations/202612310900_launch_multiplayer.sql` adds friend-request
+  listing and friend creature looks. Apply before publishing.
+- Supabase dashboard: enable anonymous sign-ins, and the Turnstile widget must
+  allow the Pages domain.
+- `tests/local-preview.html` runs offline; `?battle` starts a practice match.
 
 ## Resume Instructions
 

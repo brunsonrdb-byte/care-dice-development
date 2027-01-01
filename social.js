@@ -2,7 +2,7 @@ const SimulatedProximityProvider = {
   scan() {
     const handles = ['KAI', 'NYX', 'VEX', 'ROOK', 'NOVA', 'ZED', 'LYRA'];
     const count = 3 + Math.floor(Math.random() * 5);
-    const pool = [...ROBOTS].sort(() => Math.random() - 0.5);
+    const pool = [...LAUNCH_ROSTER].sort(() => Math.random() - 0.5);
     return Array.from({ length: count }, (_, i) => {
       const tpl = pool[i % pool.length];
       return {
@@ -35,7 +35,7 @@ const FriendCodeProvider = {
   lookup(code) {
     const handle = this.clean(code);
     if (handle.length !== 3) return null;
-    const tpl = ROBOTS[Math.floor(Math.random() * ROBOTS.length)];
+    const tpl = LAUNCH_ROSTER[Math.floor(Math.random() * LAUNCH_ROSTER.length)];
     return {
       id: `friend_${handle}_${Math.random().toString(36).slice(2, 6)}`,
       handle,
@@ -114,9 +114,9 @@ const CareDiceNetwork = {
     return window.CareDiceSupabase.signUp(email, password);
   },
 
-  async signIn(email, password) {
+  async signIn(email, password, captchaToken) {
     if (!window.CareDiceSupabase) throw new Error('Development Supabase is unavailable');
-    return window.CareDiceSupabase.signIn(email, password);
+    return window.CareDiceSupabase.signIn(email, password, captchaToken);
   },
 
   async signOut() {

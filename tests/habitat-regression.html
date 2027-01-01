@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Care Dice Habitat Regression Tests</title>
+</head>
+<body>
+  <h1>Habitat regression tests</h1>
+  <p id="summary">Running tests...</p>
+  <ol id="results"></ol>
+  <script>
+    (async () => {
+      const app = await (await fetch('../od91.html')).text();
+      const base = new URL('../', location.href).href;
+      const setup = `
+        const values = {};
+        Object.defineProperty(window, 'localStorage', { value: {
+          getItem(key) { return Object.hasOwn(values, key) ? values[key] : null; },
+          setItem(key, value) { values[key] = String(value); },
+          removeItem(key) { delete values[key]; }
+        } });
+        Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => ({}) } });
+      `;
+      const check = `
+        (async () => {
+          const results = [];
+          function test(name, condition) {
+            results.push({ name, passed: Boolean(condition) });
+          }
+          try {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            state.clock.configured = true;
+            await confirmCallsign();
+            test('Existing saves default to the garden', document.querySelector('.habitat-garden') && !state.careHabitat);
+            const pick = id => { document.getElementById('mapBtn').click(); document.querySelector('[data-scene="' + id + '"]').click(); };
+            const shownScene = () => document.querySelector('.hangar-bay').className;
+            pick('desert_canyon_dusk');
+            test('Selecting a habitat updates the scene', document.querySelector('.habitat-desert_canyon_dusk'));
+            state = SaveStore.load();
+            render();
+            test('Habitat persists when the save is reloaded', shownScene().includes('habitat-desert_canyon_dusk'));
+            state.careHabitat = 'not-a-habitat';
+            render();
+            test('Unknown habitat values display the garden', shownScene().includes('habitat-garden'));
+            const allPlaces = CARE_HABITATS.map(h => h.id).concat(FAMILY_SCENES.fox.map(s => s.id));
+            test('Every habitat has its own die object', allPlaces.every(id => habitatDice.has(id)) && new Set(allPlaces.map(id => habitatDice.get(id).name)).size === allPlaces.length);
+            state.careHabitat = 'raccoon_autumn_park';
+            render();
+            test('A retired habitat in an old save shows the garden', shownScene().includes('habitat-garden'));
+            const clean = state.bot.clean;
+            const xp = state.bot.xp;
+            document.querySelector('[data-st="shower"]').click();
+            test('Care action still services a need and awards XP', state.bot.clean > clean && !state.bot.needs.clean && state.bot.xp > xp);
+          } catch (error) {
+            results.push({ name: error.message, passed: false });
+          }
+          parent.postMessage({ habitatResults: results }, '*');
+        })();
+      `;
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.sandbox = 'allow-scripts';
+      frame.srcdoc = app
+        .replace('<head>', '<head><base href="' + base + '">')
+        .replace('<script src="config.js"><\/script>', '<script>' + setup + '<\/script><script src="config.js"><\/script>')
+        .replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>', '')
+        .replace('</body>', '<script>' + check + '<\/script></body>');
+      const timeout = setTimeout(() => {
+        document.getElementById('summary').textContent = 'Test timed out';
+        frame.remove();
+      }, 7000);
+      window.addEventListener('message', event => {
+        if (event.source !== frame.contentWindow || !event.data?.habitatResults) return;
+        clearTimeout(timeout);
+        const results = event.data.habitatResults;
+        for (const result of results) {
+          const item = document.createElement('li');
+          item.textContent = (result.passed ? 'PASS' : 'FAIL') + ' — ' + result.name;
+          document.getElementById('results').appendChild(item);
+        }
+        const failed = results.filter(result => !result.passed).length;
+        document.getElementById('summary').textContent = (results.length - failed) + ' passed, ' + failed + ' failed';
+        frame.remove();
+      });
+      document.body.appendChild(frame);
+    })().catch(error => {
+      document.getElementById('summary').textContent = 'Test setup failed: ' + error.message;
+    });
+  </script>
+</body>
+</html>
