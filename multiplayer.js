@@ -1,6 +1,6 @@
 // Friends, challenges, live updates and match results for real multiplayer.
 const multiplayer = (() => {
-  let requests = [], friends = [], looks = {};
+  let requests = [], friends = [], looks = {}, players = [];
   let lobbySig = '', publishedLook = '', seenAlerts = null, ticking = false;
 
   const online = () => CareDiceNetwork.enabled();
@@ -20,13 +20,14 @@ const multiplayer = (() => {
 
   async function refresh() {
     const safe = (request, fallback) => Promise.resolve().then(request).then(value => value || fallback, () => fallback);
-    const [nextRequests, nextFriends, nextLooks, nextMatches] = await Promise.all([
+    const [nextRequests, nextFriends, nextLooks, nextMatches, nextPlayers] = await Promise.all([
       safe(() => api().listFriendRequests(), requests),
       safe(() => api().listFriends(), friends),
       safe(() => api().listFriendLooks(), null),
-      safe(() => api().listMyMatches(), pendingMatches)
+      safe(() => api().listMyMatches(), pendingMatches),
+      safe(() => api().listPlayers(), players)
     ]);
-    requests = nextRequests; friends = nextFriends; pendingMatches = nextMatches;
+    requests = nextRequests; friends = nextFriends; pendingMatches = nextMatches; players = nextPlayers;
     if (nextLooks) looks = Object.fromEntries(nextLooks.map(l => [l.friend_user_id, { templateId: l.template_id, habitatId: l.habitat_id }]));
   }
 
@@ -117,7 +118,7 @@ const multiplayer = (() => {
     }
   }
 
-  const signature = () => JSON.stringify([requests, friends, looks, pendingMatches]);
+  const signature = () => JSON.stringify([requests, friends, looks, pendingMatches, players]);
 
   async function run(action, success) {
     if (busy) return;
@@ -151,6 +152,30 @@ const multiplayer = (() => {
     return `<div class="lobby-row">${creature ? renderCreatureSvg(creature) : '<span class="lobby-blank">?</span>'}<div><b>${esc(friend.active_handle || '---')}</b><small>${ready ? esc(creature?.name || 'Friend') : 'No creature right now'}</small></div><button type="button" data-chat="${id}">Chat</button><button type="button" class="primary" data-challenge="${id}" ${ready ? '' : 'disabled'}>Battle</button></div>`;
   }
 
+  function playerRow(player) {
+    const creature = findCreature(player.template_id);
+    const request = requests.find(r => r.handle === player.handle);
+    const action = player.relation === 'friend' ? '<small>Friends ✓</small>'
+      : player.relation === 'sent' ? '<small>Request sent</small>'
+      : player.relation === 'incoming' && request ? `<button type="button" class="primary" data-friend-yes="${esc(request.request_id)}">Accept</button>`
+      : `<button type="button" data-add="${esc(player.handle)}">Add friend</button>`;
+    return `<div class="lobby-row">${creature ? renderCreatureSvg(creature) : '<span class="lobby-blank">?</span>'}<div><b>${esc(player.handle)}</b><small><span class="presence ${player.online ? 'on' : ''}"></span>${player.online ? 'Online now' : 'Offline'}${creature ? ` · ${esc(creature.name)}` : ''}</small></div>${action}</div>`;
+  }
+
+  function playerList() {
+    const guest = api().currentUser()?.is_anonymous;
+    const rows = [...players].sort((a, b) => b.online - a.online).map(playerRow).join('');
+    return `<section class="glass lobby-card"><h3>Players</h3>${guest ? '<p>You are playing as a guest, so others can\'t see you here. Create an account in ⋮ Settings to appear.</p>' : ''}${rows || '<small>No other players with accounts yet.</small>'}</section>`;
+  }
+
+  function sendRequest(handle) {
+    return run(async () => {
+      const reply = await CareDiceNetwork.requestFriend(handle);
+      if (reply?.status === 'rate_limited') throw new Error('Too many tries. Wait a few minutes.');
+      friendCodeDraft = '';
+    }, `Request sent to ${handle}.`);
+  }
+
   function chatPanel() {
     if (!generalChatOpen) return '';
     const log = EphemeralChatLobby.messages.map(m => `<div><b>${esc(m.by)}</b> ${esc(m.text)}</div>`).join('') || '<div class="muted">No messages yet.</div>';
@@ -168,12 +193,15 @@ const multiplayer = (() => {
     const section = (title, rows) => rows ? `<section class="glass lobby-card"><h3>${title}</h3>${rows}</section>` : '';
     const body = !online()
       ? '<section class="glass lobby-card"><h3>Not connected</h3><small>Reconnect to battle your friends.</small><button id="guestReconnectBtn" class="primary" type="button">Reconnect</button></section>'
-      : `<section class="glass lobby-card lobby-code"><small>Your friend code</small><strong>${esc(state.bot.callsign)}</strong><form id="friendForm" class="friend-code"><input id="friendCodeInp" maxlength="3" value="${esc(friendCodeDraft)}" placeholder="Friend's code" autocomplete="off"><button type="submit" class="primary">Add</button></form></section>
+      : `<section class="glass lobby-card lobby-code"><small>Your friend code (it's your callsign)</small><strong>${esc(state.bot.callsign)}</strong><p>The 3 characters you picked for your care are how friends find you. Share them, or type a friend's callsign below. Once they accept, you can battle.</p><form id="friendForm" class="friend-code"><input id="friendCodeInp" maxlength="3" value="${esc(friendCodeDraft)}" placeholder="Friend's callsign" autocomplete="off"><button type="submit" class="primary">Add</button></form></section>
         ${section('Friend requests', requests.map(r => `<div class="lobby-row"><div><b>${esc(r.handle)}</b><small>wants to be friends</small></div><button type="button" class="primary" data-friend-yes="${esc(r.request_id)}">Accept</button><button type="button" data-friend-no="${esc(r.request_id)}">No</button></div>`).join(''))}
         ${section('Battles', pendingMatches.map(matchRow).join(''))}
-        ${section('Friends', friends.map(friendRow).join('') || '<small>Share your code, or type a friend\'s code above. They accept, then you can battle.</small>')}`;
+        ${section('Friends', friends.map(friendRow).join('') || '<small>No friends yet. Add someone by callsign above or from Players below.</small>')}
+        ${playerList()}`;
+    const scroll = screen.querySelector('.lobby')?.scrollTop || 0;
     screen.innerHTML = `<div class="lobby"><div class="lobby-head"><b>Battle Lobby</b><button id="backHangarBtn" class="pill" type="button">Back to care</button></div>${body}</div>${chatPanel()}`;
     lobbySig = signature();
+    screen.querySelector('.lobby').scrollTop = scroll;
 
     $('backHangarBtn').onclick = () => { radarOpen = false; closeChat(); render(); };
     if ($('guestReconnectBtn')) $('guestReconnectBtn').onclick = bootGuest;
@@ -184,17 +212,14 @@ const multiplayer = (() => {
         const handle = friendCodeDraft;
         if (handle.length !== 3) return toast('Friend codes are 3 characters.', 1800);
         if (handle === state.bot.callsign) return toast('That is your own code!', 1800);
-        run(async () => {
-          const reply = await CareDiceNetwork.requestFriend(handle);
-          if (reply?.status === 'rate_limited') throw new Error('Too many tries. Wait a few minutes.');
-          friendCodeDraft = '';
-        }, `Request sent to ${handle}.`);
+        sendRequest(handle);
       };
     }
     const each = (attribute, handler) => screen.querySelectorAll(`[${attribute}]`).forEach(button => {
       button.onclick = () => handler(button.getAttribute(attribute));
     });
     each('data-friend-yes', id => run(() => api().respondFriend(id, true), 'You are now friends!'));
+    each('data-add', sendRequest);
     each('data-friend-no', id => run(() => api().respondFriend(id, false)));
     each('data-challenge', id => run(() => CareDiceNetwork.createInvite(id, state.bot), 'Challenge sent!'));
     each('data-cancel', id => run(() => api().cancelInvite(id)));

@@ -6,7 +6,7 @@
 .amoled[data-view="battle"] .screen:has(.duel){padding:0;gap:0}
 .duel{flex:1 0 auto;display:flex;flex-direction:column;min-height:100%}
 .duel-side{position:relative;flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;padding:10px 12px}
-.duel-side.top{padding-top:calc(max(10px,env(safe-area-inset-top)) + 50px)}
+.duel-side.top{padding-top:calc(var(--top-gap) + 50px)}
 .duel-side.bottom{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .duel-side>*:not(.arena-bg){position:relative;z-index:1}
 .duel-side .arena-bg .arena-half{position:absolute;inset:0}
@@ -149,7 +149,7 @@
 /* Short phones: tighten the arena so the battle buttons stay on screen */
 @media (max-height:720px){
 .duel-side{gap:4px;padding:6px 10px}
-.duel-side.top{padding-top:calc(max(6px,env(safe-area-inset-top)) + 44px)}
+.duel-side.top{padding-top:calc(var(--top-gap) + 44px)}
 .duel-side.bottom{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 .duel-stage{min-height:96px;padding:0 0 10px}
 .duel-stage.table{padding:4px 4px 11px}

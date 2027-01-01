@@ -113,6 +113,9 @@
     requestFriend(handle) {
       return rpc('request_friend_by_handle', { p_handle: handle });
     },
+    listPlayers() {
+      return rpc('list_players');
+    },
     listFriends() {
       return rpc('list_friend_handles');
     },
