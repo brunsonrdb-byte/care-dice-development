@@ -3,6 +3,17 @@ const SAVE_V2_KEY = 'orbital_dice_robot_save_v2';
 const SAVE_BAK = 'orbital_dice_robot_save_prev_v3';
 
 const SaveStore = {
+  // Each signed-in user gets their own save; saves made before this have no owner.
+  owner: null,
+  key() { return this.owner ? `${SAVE_KEY}:${this.owner}` : SAVE_KEY; },
+  backupKey() { return this.owner ? `${SAVE_BAK}:${this.owner}` : SAVE_BAK; },
+  // Moves an ownerless save to the current user once their session has accepted it.
+  claim(s) {
+    if (!this.owner || localStorage.getItem(this.key())) return;
+    if (!localStorage.getItem(SAVE_KEY) && !localStorage.getItem(SAVE_V2_KEY)) return;
+    this.save(s);
+    [SAVE_KEY, SAVE_V2_KEY, SAVE_BAK].forEach(key => localStorage.removeItem(key));
+  },
   cleanCallsign(v) { return String(v || 'ACE').toUpperCase().replace(/[^A-Z0-9]/g, '').padEnd(3, 'A').slice(0, 3); },
   defaultState() {
     const now = ClockProvider.nowEpochMs();
@@ -16,7 +27,7 @@ const SaveStore = {
   },
   load() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_V2_KEY);
+      const raw = localStorage.getItem(this.key()) || localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_V2_KEY);
       if (!raw) return this.defaultState();
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return this.defaultState();
@@ -38,7 +49,7 @@ const SaveStore = {
       };
     } catch {
       try {
-        const bak = localStorage.getItem(SAVE_BAK);
+        const bak = localStorage.getItem(this.backupKey());
         if (bak) return { ...this.defaultState(), ...JSON.parse(bak), schemaVersion: 3 };
       } catch {}
       return this.defaultState();
@@ -48,9 +59,9 @@ const SaveStore = {
     s.schemaVersion = 3;
     s.updatedAt = ClockProvider.nowEpochMs();
     try {
-      const prev = localStorage.getItem(SAVE_KEY);
-      if (prev) localStorage.setItem(SAVE_BAK, prev);
-      localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+      const prev = localStorage.getItem(this.key());
+      if (prev) localStorage.setItem(this.backupKey(), prev);
+      localStorage.setItem(this.key(), JSON.stringify(s));
     } catch {}
   }
 };

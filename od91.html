@@ -8,13 +8,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Care Dice">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Care Dice — Creature Care & Multiplayer</title>
 <link rel="stylesheet" href="styles.css?v=phone-1">
 <link rel="stylesheet" href="creature-motion.css?v=phone-1">
-<link rel="stylesheet" href="phone.css?v=launch-3">
+<link rel="stylesheet" href="phone.css?v=launch-4">
 <link rel="stylesheet" href="phone-battle.css?v=launch-3">
+<link rel="stylesheet" href="updates.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -48,7 +50,7 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="supabase-client.js?v=launch-3"></script>
+<script src="supabase-client.js?v=launch-4"></script>
 <script src="combat.js?v=launch-3"></script>
 <script src="creatures.js"></script>
 <script src="art-kit.js?v=launch-1"></script>
@@ -60,13 +62,13 @@
 <script src="phone-theme.js?v=launch-3"></script>
 <script src="habitat-dice.js?v=1"></script>
 <script src="phone-battle.js?v=launch-3"></script>
-<script src="storage.js"></script>
-<script src="social.js?v=launch-1"></script>
+<script src="storage.js?v=launch-4"></script>
+<script src="social.js?v=launch-4"></script>
 <script src="controls.js"></script>
 <script src="care.js"></script>
-<script src="ui.js?v=launch-3"></script>
+<script src="ui.js?v=launch-4"></script>
 <script src="multiplayer.js?v=launch-3"></script>
-<script src="phone-settings.js?v=phone-4"></script>
+<script src="phone-settings.js?v=launch-5"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -106,7 +108,7 @@ let view = 'guest';
 let radarOpen = false, peers = [], selectedPeerIds = new Set(), pendingBotId = ROBOTS[0].id, pendingPackId = 'companion', pendingTypeId = 'cat', draftNickname = '', renaming = false;
 let chatOpen = false, friendCodeDraft = '';
 let generalChatOpen = false, chatRecipientId = null;
-let accountEmailDraft = '', accountPasswordDraft = '';
+let accountEmailDraft = '', accountPasswordDraft = '', accountConfirmDraft = '', authMode = 'create';
 let guestError = '', guestStage = 'loading', guestToken = '', guestCaptchaId = null;
 let turnstileLoading = null;
 let pendingMatches = [];
@@ -346,23 +348,36 @@ async function mountGuestCaptcha() {
         guestToken = token;
         $('guestCaptchaStatus').textContent = 'Verification complete.';
         if ($('guestContinueBtn')) $('guestContinueBtn').disabled = false;
+        if ($('authEmailSubmit')) $('authEmailSubmit').disabled = false;
       },
       'expired-callback'() {
         if (!container.isConnected || view !== 'guest') return;
         guestToken = '';
         if ($('guestContinueBtn')) $('guestContinueBtn').disabled = true;
+        if ($('authEmailSubmit')) $('authEmailSubmit').disabled = true;
         $('guestCaptchaStatus').textContent = 'Verification expired. Please try again.';
       },
       'error-callback'() {
         if (!container.isConnected || view !== 'guest') return;
         guestToken = '';
         if ($('guestContinueBtn')) $('guestContinueBtn').disabled = true;
+        if ($('authEmailSubmit')) $('authEmailSubmit').disabled = true;
         $('guestCaptchaStatus').textContent = 'Verification failed. Check your connection and try again.';
       }
     });
   } catch (err) {
     if (container.isConnected) $('guestCaptchaStatus').textContent = err.message || 'Verification could not load.';
   }
+}
+
+async function createAccount(email, password, token) {
+  const data = await CareDiceNetwork.signUp(email, password, token);
+  if (!data.session?.user) throw new Error('Account created. Confirm your email, then log in.');
+  // A new account starts with no creature, even if this phone already has one.
+  SaveStore.owner = data.session.user.id;
+  state = SaveStore.defaultState();
+  SaveStore.save(state);
+  await bootGuest();
 }
 
 async function completeGuest(token) {
@@ -396,6 +411,11 @@ async function bootGuest() {
       guestStage = 'challenge';
       return;
     }
+    if (SaveStore.owner !== session.user.id) {
+      SaveStore.owner = session.user.id;
+      state = SaveStore.load();
+      state.sleeping = false;
+    }
     if (state.bot?.callsignLocked) {
       try {
         await CareDiceNetwork.reserveHandle(state.bot.callsign);
@@ -403,6 +423,7 @@ async function bootGuest() {
         throw new Error(`Could not reconnect this creature's callsign: ${err.message}. Your local save is unchanged. If it belonged to an email account, restore that account below.`);
       }
     }
+    SaveStore.claim(state);
     view = !state.bot
       ? 'picker'
       : !state.bot.callsignLocked
@@ -421,5 +442,6 @@ async function bootGuest() {
 }
 bootGuest();
 </script>
+<script src="updates.js?v=1"></script>
 </body>
 </html>

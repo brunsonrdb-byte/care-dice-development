@@ -187,4 +187,6 @@ input,.friend-code input,.chat-send input,.auth-field input{background:#fff;bord
 .chat-log div{background:var(--tint)}
 .auth-mark{background:var(--tint);border-color:var(--accent);box-shadow:var(--shadow)}
 .auth-mark span{box-shadow:none}
+.auth-tabs button.selected{background:var(--tint);border-color:var(--accent);color:var(--ink)}
+.auth-text-btn{color:var(--accent)}
 .peer-row.selected{background:#e4f5ea}

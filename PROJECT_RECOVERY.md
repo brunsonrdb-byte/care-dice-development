@@ -444,6 +444,9 @@ multiplayer and simulated peers. Saves gained optional `nickname` and
 - Supabase dashboard: enable anonymous sign-ins, and the Turnstile widget must
   allow the Pages domain.
 - `tests/local-preview.html` runs offline; `?battle` starts a practice match.
+- The welcome screen offers email account, log in, or guest. Saves are stored
+  per user on the device (`SaveStore.owner`); they do not yet sync between phones,
+  and there is no password reset.
 
 ## Resume Instructions
 

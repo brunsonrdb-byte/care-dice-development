@@ -1,4 +1,4 @@
-const CACHE_NAME = 'care-dice-shell-v21';
+const CACHE_NAME = 'care-dice-shell-v23';
 const APP_SHELL = [
   './',
   './od91.html',
@@ -28,7 +28,12 @@ const APP_SHELL = [
   './supabase-config.js',
   './supabase-client.js',
   './manifest.webmanifest',
-  './icon.svg'
+  './icon.svg',
+  './updates.js',
+  './updates.css',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', event => {

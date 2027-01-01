@@ -13,7 +13,7 @@
 
   const app = await (await fetch('../od91.html')).text();
   const base = new URL('../', location.href).href;
-  const scenarios = ['new', 'existing', 'pending', 'restore', 'failure', 'conflict'];
+  const scenarios = ['new', 'existing', 'pending', 'restore', 'signup', 'failure', 'conflict'];
 
   for (const scenario of scenarios) {
     const frame = document.createElement('iframe');
@@ -30,7 +30,7 @@
       Object.defineProperty(window, 'localStorage', { value: storage });
       Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => ({}) } });
       if (fixture === 'existing') values.session = JSON.stringify({user:{id:'existing',is_anonymous:false}});
-      if (fixture === 'conflict') values.orbital_dice_robot_save_v3 = JSON.stringify({
+      if (fixture === 'conflict' || fixture === 'signup') values.orbital_dice_robot_save_v3 = JSON.stringify({
         bot:{callsign:'XYZ',callsignLocked:true,templateId:'r01'},
         clock:{configured:true}
       });
@@ -57,6 +57,12 @@
             values.session = JSON.stringify(session);
             return {data:{session},error:null};
           },
+          async signUp(credentials) {
+            if (credentials?.options?.captchaToken !== 'fixture-token') throw new Error('CAPTCHA token missing');
+            const session = {user:{id:'fresh',is_anonymous:false}};
+            values.session = JSON.stringify(session);
+            return {data:{session},error:null};
+          },
           async signInWithPassword(credentials) {
             if (credentials?.options?.captchaToken !== 'fixture-token') throw new Error('CAPTCHA token missing');
             const session = {user:{id:'restored',is_anonymous:false}};
@@ -78,17 +84,20 @@
           if (view === 'guest' && guestStage === 'loading') throw new Error('Startup timed out');
           if (fixture !== 'existing') {
             if (guestStage !== 'challenge' || !window.captchaOptions) throw new Error('Verification did not start');
+            const type = (id, value) => {
+              const input = document.getElementById(id);
+              input.value = value;
+              input.dispatchEvent(new Event('input'));
+            };
             if (fixture === 'pending') {
-              if (created !== 0 || !document.getElementById('guestContinueBtn').disabled) throw new Error('Guest was allowed without verification');
+              if (created !== 0 || !document.getElementById('guestContinueBtn').disabled || !document.getElementById('authEmailSubmit').disabled) throw new Error('Guest was allowed without verification');
               window.captchaOptions.callback('fixture-token');
             }
-            if (fixture === 'restore') {
-              const email = document.getElementById('authEmailInp');
-              const password = document.getElementById('authPasswordInp');
-              email.value = 'test@example.invalid';
-              password.value = 'test-password';
-              email.dispatchEvent(new Event('input'));
-              password.dispatchEvent(new Event('input'));
+            if (fixture === 'restore' || fixture === 'signup') {
+              if (fixture === 'restore') document.getElementById('authLoginTab').click();
+              type('authEmailInp', 'test@example.invalid');
+              type('authPasswordInp', 'test-password');
+              type('authConfirmInp', 'test-password');
               document.getElementById('authEmailSubmit').click();
             } else {
               document.getElementById('guestContinueBtn').click();
@@ -110,11 +119,14 @@
             if (view !== 'picker' || created !== 1) throw new Error('Verified guest did not start');
           } else if (fixture === 'restore') {
             if (view !== 'picker' || created !== 0 || JSON.parse(values.session).user.id !== 'restored') throw new Error('Existing account was not restored');
+          } else if (fixture === 'signup') {
+            if (view !== 'picker' || created !== 0 || state.bot) throw new Error('New account did not start at creature selection');
+            if (values.orbital_dice_robot_save_v3 !== originalSave) throw new Error('Earlier save was taken over');
           } else if (fixture === 'failure') {
             if (view !== 'guest' || !document.getElementById('screen').textContent.includes('Network unavailable')) throw new Error('Failure not shown');
           } else {
             const text = document.getElementById('screen').textContent;
-            if (view !== 'guest' || !text.includes('Handle unavailable') || !text.includes('Restore an existing email account')) throw new Error('Conflict recovery not shown');
+            if (view !== 'guest' || !text.includes('Handle unavailable') || !text.includes('Log in')) throw new Error('Conflict recovery not shown');
             if (values.orbital_dice_robot_save_v3 !== originalSave) throw new Error('Existing save was modified');
           }
           parent.postMessage({scenario:fixture}, '*');

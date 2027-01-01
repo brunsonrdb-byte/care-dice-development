@@ -24,8 +24,8 @@
     return session;
   }
 
-  async function signUp(email, password) {
-    const { data, error } = await client.auth.signUp({ email, password });
+  async function signUp(email, password, captchaToken) {
+    const { data, error } = await client.auth.signUp({ email, password, options: { captchaToken } });
     if (error) throw error;
     session = data.session;
     return data;

@@ -1,0 +1,55 @@
+/* Dice: the number sits straight on the die, with no white badge. */
+.amoled[data-view="battle"] .obj.obj b{
+  background:none;border:0;border-radius:0;color:#fff;font-weight:900;font-size:36px;line-height:1;
+  display:grid;place-items:center;
+  text-shadow:-2px -2px 0 #3b2438,2px -2px 0 #3b2438,-2px 2px 0 #3b2438,2px 2px 0 #3b2438,0 3px 0 #3b2438,0 -3px 0 #3b2438,3px 0 0 #3b2438,-3px 0 0 #3b2438,0 0 10px rgba(0,0,0,.45);
+}
+.amoled[data-view="battle"] .crit-die.obj.obj b{font-size:28px}
+.amoled[data-view="battle"] .wheel.obj.obj.tap b{font-size:24px}
+@media (max-height:720px){.amoled[data-view="battle"] .obj.obj b{font-size:26px}}
+
+/* Theme color */
+body.themed-bg{background:var(--page-bg)!important}
+body.themed-bg .app{background:var(--page-bg)}
+body.themed-bg .amoled{background:linear-gradient(170deg,var(--page-bg),#fff6ee 80%)}
+.theme-tint{position:absolute;inset:0;pointer-events:none;z-index:1;display:none}
+body.themed-bg .theme-tint{display:block;background:var(--page-bg);mix-blend-mode:multiply;opacity:.4}
+body.themed .menu-btn{background:var(--accent);color:#fff;border:2px solid #fff}
+body.themed .care-corners #playBtn{background:var(--tint);border:2px solid var(--accent);color:#3b2438}
+body.themed .care-corners #openRadarBtn{background:var(--accent);color:#fff}
+body.themed .screen .station .station-name{background:var(--accent);color:#fff}
+body.themed .screen .station.needed .station-name{background:var(--amber)}
+body.themed .care-top{border:2px solid var(--accent)}
+body.themed .map-btn{background:var(--tint);border-color:var(--accent)}
+body.themed .care-frame{border-color:var(--tint)}
+
+/* Particles off */
+body.no-particles .drifter,body.no-particles .arena-drift,body.no-particles .duel-spark,body.no-particles .amb{display:none!important}
+
+/* Underwater scenery */
+.uw-bubble{animation:uwRise 14s linear infinite}
+@keyframes uwRise{0%{transform:translateY(0);opacity:0}10%,85%{opacity:1}100%{transform:translate(14px,-520px);opacity:0}}
+.uw-ray{animation:uwRay 7s ease-in-out infinite alternate}
+@keyframes uwRay{to{opacity:.05;transform:translateX(18px)}}
+.uw-kelp{transform-box:fill-box;transform-origin:50% 100%;animation:uwSway 5s ease-in-out infinite alternate}
+@keyframes uwSway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.uw-swim{animation:uwSwim 9s ease-in-out infinite alternate}
+@keyframes uwSwim{to{transform:translate(34px,-6px)}}
+@media (prefers-reduced-motion:reduce){.uw-bubble,.uw-ray,.uw-kelp,.uw-swim{animation:none}}
+
+/* Settings additions */
+.od91-switch{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;font-size:12px;font-weight:700;position:relative;cursor:pointer}
+.od91-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.od91-switch i{width:46px;height:26px;border-radius:99px;background:#c9bfc9;position:relative;transition:background .2s}
+.od91-switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.od91-switch input:checked+i{background:var(--accent)}
+.od91-switch input:checked+i::after{transform:translateX(20px)}
+.od91-switch input:focus-visible+i{outline:3px solid var(--accent);outline-offset:2px}
+.od91-switch em{font-style:normal;min-width:22px}
+.screen ~ .settings-sheet .od91-destroy,.od91-destroy{background:#c4263f;border:2px solid #fff;color:#fff}
+
+.od91-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(40,20,45,.6)}
+.od91-modal>div{width:min(320px,100%);padding:20px;border-radius:24px;background:#fffaf4;color:#3b2f4a;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.od91-modal p{font-size:13px;line-height:1.45}
+.od91-modal>div>div{display:flex;gap:10px}
+.od91-modal button{flex:1;min-height:44px;border-radius:999px}

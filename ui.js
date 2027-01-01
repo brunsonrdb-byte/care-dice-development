@@ -12,8 +12,19 @@ function openBattleArena() {
 }
 
 async function accountSignOut() {
-  try { await CareDiceNetwork.signOut(); await bootGuest(); }
+  try {
+    SaveStore.save(state);
+    await CareDiceNetwork.signOut();
+    location.reload(); // Clears the previous account's lobby and battle state.
+  }
   catch (err) { toast(err.message || 'Sign-out failed.', 2600); }
+}
+
+async function guestToAccount() {
+  if (!confirm('Create an account? You will choose a new creature, and this guest creature will be left behind.')) return;
+  // Frees the friend code so the new account can use it.
+  try { await window.CareDiceSupabase.releaseOwnHandle(); } catch {}
+  await accountSignOut();
 }
 
 async function accountChangePassword() {
@@ -45,8 +56,9 @@ function render() {
 
   const bot = state.bot, screen = $('screen');
   if (view === 'guest') {
-    $('hudHp').textContent = 'CARE DICE'; $('hudLv').textContent = 'GUEST';
+    $('hudHp').textContent = 'CARE DICE'; $('hudLv').textContent = 'WELCOME';
     $('modAtk').textContent = 'CARE'; $('modDef').textContent = 'BATTLE'; $('modLoy').textContent = 'LIVE';
+    const creating = authMode === 'create';
     screen.innerHTML = `
       <div class="auth-brand">
         <div class="auth-mark"><span></span></div>
@@ -57,37 +69,55 @@ function render() {
       </div>
       <div class="auth-card">
         ${guestStage === 'loading'
-          ? '<b>Connecting guest play…</b>'
-          : `${guestStage === 'challenge'
-              ? '<b>Verify to start guest play</b><button type="button" id="guestRetryBtn" class="pill">Retry verification</button>'
-              : `<b>Could not start guest play</b><div class="auth-note" role="alert">${esc(guestError)}</div><button type="button" id="guestRetryBtn" class="primary auth-submit">Try again</button>`}
+          ? '<b>Connecting…</b>'
+          : `${guestStage === 'error' ? `<b>Could not connect</b><div class="auth-note" role="alert">${esc(guestError)}</div><button type="button" id="guestRetryBtn" class="primary auth-submit">Try again</button>` : ''}
+             <div class="auth-tabs">
+               <button type="button" id="authCreateTab" class="${creating ? 'selected' : ''}">Create account</button>
+               <button type="button" id="authLoginTab" class="${creating ? '' : 'selected'}">Log in</button>
+             </div>
+             <label class="auth-field"><span>Email</span><input id="authEmailInp" type="email" autocomplete="email" value="${esc(accountEmailDraft)}"></label>
+             <label class="auth-field"><span>Password (6 or more characters)</span><input id="authPasswordInp" type="password" autocomplete="${creating ? 'new-password' : 'current-password'}"></label>
+             <label class="auth-field" id="authConfirmField" style="${creating ? '' : 'display:none'}"><span>Type password again</span><input id="authConfirmInp" type="password" autocomplete="new-password"></label>
              <div id="guestCaptcha"></div>
              <div id="guestCaptchaStatus" class="auth-note" role="status">Loading verification…</div>
-             ${guestStage === 'challenge' ? '<button type="button" id="guestContinueBtn" class="primary auth-submit" disabled>Continue as guest</button>' : ''}
-             <details>
-               <summary>Restore an existing email account</summary>
-               <label class="auth-field"><span>Email</span><input id="authEmailInp" type="email" autocomplete="email" value="${esc(accountEmailDraft)}"></label>
-               <label class="auth-field"><span>Password</span><input id="authPasswordInp" type="password" autocomplete="current-password"></label>
-               <button type="button" id="authEmailSubmit" class="primary auth-submit">Restore account</button>
-             </details>`}
+             <button type="button" id="authEmailSubmit" class="primary auth-submit" disabled>${creating ? 'Create account' : 'Log in'}</button>
+             ${guestStage === 'challenge' ? '<button type="button" id="guestContinueBtn" class="auth-text-btn" disabled>Play as guest instead</button><button type="button" id="guestRetryBtn" class="auth-text-btn">Retry verification</button>' : ''}`}
       </div>
-      <div class="auth-note">Guest progress and multiplayer access may be lost if you clear browser data or change phones. Recovery is not available yet.</div>`;
+      <div class="auth-note">Your creature is saved on this phone. Password reset is not available yet, so keep your password safe.</div>`;
     if ($('guestRetryBtn')) $('guestRetryBtn').onclick = bootGuest;
     if ($('guestContinueBtn')) $('guestContinueBtn').onclick = () => completeGuest(guestToken);
     if (guestStage !== 'loading') {
+      // Switches in place so the verification widget is not rebuilt.
+      const setMode = mode => {
+        authMode = mode;
+        const create = mode === 'create';
+        $('authCreateTab').classList.toggle('selected', create);
+        $('authLoginTab').classList.toggle('selected', !create);
+        $('authConfirmField').style.display = create ? '' : 'none';
+        $('authPasswordInp').autocomplete = create ? 'new-password' : 'current-password';
+        $('authEmailSubmit').textContent = create ? 'Create account' : 'Log in';
+      };
+      $('authCreateTab').onclick = () => setMode('create');
+      $('authLoginTab').onclick = () => setMode('login');
       $('authEmailInp').oninput = e => { accountEmailDraft = e.target.value; };
       $('authPasswordInp').oninput = e => { accountPasswordDraft = e.target.value; };
+      $('authConfirmInp').oninput = e => { accountConfirmDraft = e.target.value; };
       $('authEmailSubmit').onclick = async () => {
-        if (!accountEmailDraft || !accountPasswordDraft) return toast('Enter your existing email and password.');
+        const create = authMode === 'create';
+        const email = accountEmailDraft.trim(), password = accountPasswordDraft;
+        if (!email || !password) return toast('Enter your email and password.');
+        if (create && password.length < 6) return toast('Password must be at least 6 characters.');
+        if (create && password !== accountConfirmDraft) return toast('Passwords do not match.');
         if (!guestToken) return toast('Complete verification first.');
         const token = guestToken;
         guestToken = '';
+        $('authEmailSubmit').disabled = true;
         try {
-          await CareDiceNetwork.signIn(accountEmailDraft, accountPasswordDraft, token);
-          accountPasswordDraft = '';
-          await bootGuest();
+          if (create) await createAccount(email, password, token);
+          else { await CareDiceNetwork.signIn(email, password, token); await bootGuest(); }
+          accountPasswordDraft = accountConfirmDraft = '';
         } catch (err) {
-          toast(err.message || 'Account restoration failed.', 2800);
+          toast(err.message || (create ? 'Could not create the account.' : 'Log in failed.'), 2800);
           if (guestCaptchaId !== null) window.turnstile.reset(guestCaptchaId);
         }
       };

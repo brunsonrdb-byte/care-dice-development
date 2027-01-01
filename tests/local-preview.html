@@ -35,13 +35,12 @@
     document.getElementById('previewNewCreature').addEventListener('click', () => {
       if (!confirm('Clear this creature and pick a new one? (Clock lock is kept. Local preview only.)')) return;
       try {
-        const s = JSON.parse(localStorage.getItem('orbital_dice_robot_save_v3') || '{}');
+        const s = JSON.parse(localStorage.getItem(SaveStore.key()) || '{}');
         s.bot = null; s.activeBattle = null; s.lastLoss = null; s.sleeping = false;
         s.stats = { wins: 0, losses: 0, brawls: 0, streak: 0, permadeaths: 0 };
         s.logs = ['Boot complete. Choose a creature.'];
-        localStorage.setItem('orbital_dice_robot_save_v3', JSON.stringify(s));
-        localStorage.removeItem('orbital_dice_robot_save_prev_v3');
-        localStorage.removeItem('orbital_dice_robot_save_v2');
+        localStorage.setItem(SaveStore.key(), JSON.stringify(s));
+        localStorage.removeItem(SaveStore.backupKey());
       } catch {}
       window.addEventListener('pagehide', e => e.stopImmediatePropagation(), true);
       location.reload();

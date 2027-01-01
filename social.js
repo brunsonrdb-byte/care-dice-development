@@ -109,9 +109,9 @@ const CareDiceNetwork = {
     };
   },
 
-  async signUp(email, password) {
+  async signUp(email, password, captchaToken) {
     if (!window.CareDiceSupabase) throw new Error('Development Supabase is unavailable');
-    return window.CareDiceSupabase.signUp(email, password);
+    return window.CareDiceSupabase.signUp(email, password, captchaToken);
   },
 
   async signIn(email, password, captchaToken) {
