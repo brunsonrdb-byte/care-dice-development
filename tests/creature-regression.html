@@ -108,6 +108,15 @@
             prop.dispatchEvent(new Event('click', { bubbles: true }));
             test('Tapping a scene object animates it and shows its message', state.careHabitat === foxScenes[2].id && prop.classList.contains('on') && document.getElementById('toast').textContent === prop.dataset.tip);
             test('Combat rules are unchanged', RULES.BASE_HP === 30 && RULES.HP_PER_LEVEL === 8 && RULES.CRIT_THRESHOLD === 5 && RULES.MAX_PENALTY === 4);
+
+            babyMode.start();
+            const tap = corner => document.querySelector(corner ? '[data-corner="' + corner + '"]' : '.baby-root').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            const lap = ['tl', 'tr', 'br', 'bl'];
+            [...lap, 'tl', 'tr', 'br', null, 'bl'].forEach(tap);
+            render();
+            test('Baby mode stays locked when the corner taps are interrupted', state.babyMode && SaveStore.load().babyMode && document.querySelector('.app').inert && document.querySelectorAll('.baby-root').length === 1 && !document.querySelector('.baby-root [data-st]'));
+            [...lap, ...lap].forEach(tap);
+            test('Two clockwise laps of the corners unlock baby mode', !state.babyMode && !document.querySelector('.baby-root') && !document.querySelector('.app').inert);
           } catch (error) {
             results.push({ name: error.stack || error.message, passed: false });
           }

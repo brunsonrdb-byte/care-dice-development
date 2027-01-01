@@ -1,6 +1,8 @@
-const CACHE_NAME = 'care-dice-shell-v27';
+const CACHE_NAME = 'care-dice-shell-v28';
 const APP_SHELL = [
   './',
+  './baby.js',
+  './baby.css',
   './od91.html',
   './styles.css',
   './creature-motion.css',

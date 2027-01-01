@@ -21,10 +21,11 @@ Supabase handles accounts and multiplayer. `PROJECT_RECOVERY.md` has history.
 - `phone*.css`, `phone*.js`: phone layout, battle, themes, settings
 - `multiplayer.js`, `supabase-client.js`, `supabase/migrations/`: online play
 - `updates.js`: Abandon Care and later additions
+- `baby.js`, `baby.css`: locked baby screen mode
 
 ## Testing
 Serve the repo root (`python -m http.server 4177`), open each page and read `#summary`:
 `tests/guest-regression.html` (7), `tests/combat-regression.html` (12),
-`tests/habitat-regression.html` (7), `tests/creature-regression.html` (28).
+`tests/habitat-regression.html` (7), `tests/creature-regression.html` (30).
 `tests/local-preview.html` runs the game offline (`?battle` for a practice match).
 The tests and preview change browser storage for localhost.

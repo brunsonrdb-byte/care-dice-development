@@ -48,6 +48,7 @@ const phoneSettings = (() => {
     sheet.innerHTML = `<div class="settings-card" role="dialog" aria-label="Settings">
       <div class="settings-head"><b>Settings</b><button type="button" id="setClose" aria-label="Close settings">✕</button></div>
       ${caring ? `<section><h3>Battle</h3><button type="button" id="setArena" class="primary">⚔ Battle Arena</button>${state.activeBattle ? '<button type="button" id="setResume">Resume saved battle</button>' : ''}</section>
+      <section><h3>Family</h3><button type="button" id="setBaby">🍼 Baby screen mode</button><p class="muted">Little ones can play with your pet while care is locked away. To unlock, tap the four corner dots clockwise from the top left, two times around.</p></section>
       <section><h3>My care</h3><button type="button" id="setPlace">Change place</button><button type="button" id="setRename">Rename creature</button><button type="button" id="setDrift">Falling items: ${drifting ? 'On' : 'Off'}</button></section>` : ''}
       <section><h3>Colors</h3>${PARTS.map(colorRow).join('')}</section>
       <section><h3>Account</h3>${account}${state.bot ? '<button type="button" id="setAbandon" class="od91-destroy">Abandon Care</button>' : ''}</section>
@@ -58,6 +59,7 @@ const phoneSettings = (() => {
     const on = (id, action) => { if ($(id)) $(id).onclick = action; };
     sheet.onclick = event => { if (event.target === sheet) close(); };
     on('setClose', close);
+    on('setBaby', then(() => babyMode.start()));
     on('setArena', then(openBattleArena));
     on('setResume', then(resumeSavedBattle));
     on('setPlace', then(() => { radarOpen = false; sceneMapOpen = true; render(); }));
