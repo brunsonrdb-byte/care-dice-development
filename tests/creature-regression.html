@@ -46,7 +46,7 @@
             test('Battle Lobby wording replaces Radar', document.getElementById('openRadarBtn').textContent === 'Battle Lobby');
 
             // Streamlined selection and naming
-            state = SaveStore.load(); state.bot = null; state.clock.configured = true;
+            state = SaveStore.load(); state.bot = null;
             view = 'picker'; render();
             document.querySelector('[data-type="bear"]').click();
             test('Picker shows the launch bears after one tap, with all ten families visible', document.querySelectorAll('[data-pick]').length === 6 && document.querySelectorAll('[data-type]').length === 10);
@@ -62,6 +62,16 @@
             document.getElementById('renameInp').value = 'Snowy';
             document.getElementById('renameForm').dispatchEvent(new Event('submit', { cancelable: true }));
             test('Creature can be renamed and persists', state.bot.nickname === 'Snowy' && SaveStore.load().bot.nickname === 'Snowy');
+            const tag = state.accountTag;
+            state.bot = null; draftCallsign = ['Z', 'Z', 'Z'];
+            startRobotSelection('fox_ember');
+            draftCallsign = ['Z', 'Z', 'Z'];
+            await confirmCallsign();
+            test('A new pet keeps the account tag and gets its own name', tag && state.bot.callsign === tag && state.accountTag === tag && state.bot.nickname === '');
+            state.bot = null;
+            startRobotSelection('bear_polar');
+            draftNickname = 'Snowy';
+            await confirmCallsign();
 
             // Play pool
             const pool = creatureProfile('bear_polar').play;

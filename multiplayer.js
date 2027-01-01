@@ -62,7 +62,9 @@ const multiplayer = (() => {
           outcome = { title: 'Victory!', text: result.reason === 'forfeit' ? 'Your friend left the battle.' : 'You won the duel.' };
         } else if (result.reason === 'critical_hazard') {
           triggerPermadeath('fatal H tile');
-          await Promise.resolve(api().releaseOwnHandle?.()).catch(() => {});
+          // The server frees the tag with the pet; take it straight back, as it belongs to the player.
+          await Promise.resolve(api().reserveHandle?.(state.accountTag)).catch(() => {});
+          publishedLook = '';
         } else {
           state.bot.hp = 1; state.bot.needs.repair = true;
           state.stats.losses += 1; state.stats.brawls += 1; state.stats.streak = 0;
@@ -193,10 +195,10 @@ const multiplayer = (() => {
     const section = (title, rows) => rows ? `<section class="glass lobby-card"><h3>${title}</h3>${rows}</section>` : '';
     const body = !online()
       ? '<section class="glass lobby-card"><h3>Not connected</h3><small>Reconnect to battle your friends.</small><button id="guestReconnectBtn" class="primary" type="button">Reconnect</button></section>'
-      : `<section class="glass lobby-card lobby-code"><small>Your friend code (it's your callsign)</small><strong>${esc(state.bot.callsign)}</strong><p>The 3 characters you picked for your care are how friends find you. Share them, or type a friend's callsign below. Once they accept, you can battle.</p><form id="friendForm" class="friend-code"><input id="friendCodeInp" maxlength="3" value="${esc(friendCodeDraft)}" placeholder="Friend's callsign" autocomplete="off"><button type="submit" class="primary">Add</button></form></section>
+      : `<section class="glass lobby-card lobby-code"><small>Your account tag (friend code)</small><strong>${esc(state.bot.callsign)}</strong><p>This tag is you, not your pet: it stays with your account when you get a new pet. Share it, or type a friend's tag below. Once they accept, you can battle.</p><form id="friendForm" class="friend-code"><input id="friendCodeInp" maxlength="3" value="${esc(friendCodeDraft)}" placeholder="Friend's tag" autocomplete="off"><button type="submit" class="primary">Add</button></form></section>
         ${section('Friend requests', requests.map(r => `<div class="lobby-row"><div><b>${esc(r.handle)}</b><small>wants to be friends</small></div><button type="button" class="primary" data-friend-yes="${esc(r.request_id)}">Accept</button><button type="button" data-friend-no="${esc(r.request_id)}">No</button></div>`).join(''))}
         ${section('Battles', pendingMatches.map(matchRow).join(''))}
-        ${section('Friends', friends.map(friendRow).join('') || '<small>No friends yet. Add someone by callsign above or from Players below.</small>')}
+        ${section('Friends', friends.map(friendRow).join('') || '<small>No friends yet. Add someone by tag above or from Players below.</small>')}
         ${playerList()}`;
     const scroll = screen.querySelector('.lobby')?.scrollTop || 0;
     screen.innerHTML = `<div class="lobby"><div class="lobby-head"><b>Battle Lobby</b><button id="backHangarBtn" class="pill" type="button">Back to care</button></div>${body}</div>${chatPanel()}`;

@@ -242,16 +242,19 @@ const od91 = (() => {
   };
 
   /* ---------- Abandon care ---------- */
-  // Online battles are forfeited and the friend code freed first; if that fails nothing is erased.
-  async function releaseOnline() {
+  // Online battles and invites are closed first; if that fails nothing is erased.
+  // The account tag and friends belong to the player, so they are kept.
+  async function closeMatches() {
     const service = window.CareDiceSupabase;
     for (const match of (await service.listMyMatches()) || []) {
+      if (match.status === 'pending_invite') {
+        await (match.role === 'invitee' ? service.respondToInvite(match.match_id, false) : service.cancelInvite(match.match_id));
+      }
       if (match.status !== 'active') continue;
       await CareDiceNetwork.leaveMatch(match.match_id, match.turn_version);
       state.settledMatches = [...(state.settledMatches || []), match.match_id].slice(-50);
       service.acknowledgeMatch?.(match.match_id)?.catch(() => {});
     }
-    await service.releaseOwnHandle();
   }
 
   async function abandon() {
@@ -260,7 +263,7 @@ const od91 = (() => {
     if (CareDiceNetwork.enabled()) {
       busy = true;
       try {
-        await releaseOnline();
+        await closeMatches();
       } catch (err) {
         toast(err.message || 'Could not abandon. Check your connection and try again.', 3000);
         return;
@@ -283,7 +286,7 @@ const od91 = (() => {
   function confirmAbandon() {
     if (!state.bot) return toast('There is no care to abandon.');
     if ($('od91Confirm')) return;
-    document.body.insertAdjacentHTML('beforeend', `<div id="od91Confirm" class="od91-modal"><div role="alertdialog" aria-modal="true" aria-labelledby="od91ConfirmText"><b>Abandon care?</b><p id="od91ConfirmText">You will lose all progress with ${esc(creatureDisplayName(state.bot))} and go back to the main screen to select a new care.</p><div><button type="button" id="od91Cancel">Cancel</button><button type="button" id="od91Reset" class="od91-destroy">Abandon Care</button></div></div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="od91Confirm" class="od91-modal"><div role="alertdialog" aria-modal="true" aria-labelledby="od91ConfirmText"><b>Abandon care?</b><p id="od91ConfirmText">You will lose all progress with ${esc(creatureDisplayName(state.bot))} and go back to the main screen to select a new care. Your account tag and friends stay.</p><div><button type="button" id="od91Cancel">Cancel</button><button type="button" id="od91Reset" class="od91-destroy">Abandon Care</button></div></div></div>`);
     const close = () => $('od91Confirm').remove();
     $('od91Cancel').onclick = close;
     $('od91Reset').onclick = () => { close(); abandon(); };

@@ -31,8 +31,7 @@
       Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => ({}) } });
       if (fixture === 'existing') values.session = JSON.stringify({user:{id:'existing',is_anonymous:false}});
       if (fixture === 'conflict' || fixture === 'signup') values.orbital_dice_robot_save_v3 = JSON.stringify({
-        bot:{callsign:'XYZ',callsignLocked:true,templateId:'r01'},
-        clock:{configured:true}
+        bot:{callsign:'XYZ',callsignLocked:true,templateId:'r01'}
       });
       const originalSave = values.orbital_dice_robot_save_v3;
       let created = 0;
@@ -110,9 +109,9 @@
             if (view !== 'picker' || created !== 1) throw new Error('Existing guest was not reused');
             document.querySelector('[data-pick]').click();
             await confirmCallsign();
-            if (view !== 'clock' || !state.bot?.callsignLocked) throw new Error('Guest could not create a creature');
+            if (view !== 'hangar' || !state.bot?.callsignLocked) throw new Error('Guest could not create a creature');
             await bootGuest();
-            if (view !== 'clock' || created !== 1) throw new Error('Guest creature did not resume');
+            if (view !== 'hangar' || created !== 1) throw new Error('Guest creature did not resume');
           } else if (fixture === 'existing') {
             if (view !== 'picker' || created !== 0) throw new Error('Existing account was replaced');
           } else if (fixture === 'pending') {

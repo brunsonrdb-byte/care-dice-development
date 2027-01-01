@@ -49,7 +49,7 @@ function applyTheme() {
 function render() {
   if (view !== 'guest') applyElapsedTime();
   applyTheme();
-  $('hudClk').textContent = ClockProvider.format24h(state.clock);
+  $('hudClk').textContent = ClockProvider.time();
   if ($('devCallsignInp')) $('devCallsignInp').value = state.devCallsignOverride || '';
   $('amoled').classList.toggle('sleeping', Boolean(state.sleeping));
   $('alertLed').classList.toggle('on', view === 'battle' && battle?.phase === 'await_player_def');
@@ -129,7 +129,7 @@ function render() {
     const tpl = findCreature(loss.templateId) || ROBOTS[0];
     $('hudHp').textContent = 'OFFLINE'; $('hudLv').textContent = 'LOST';
     $('modAtk').textContent = 'ATK PEN -0'; $('modDef').textContent = 'DEF PEN -0'; $('modLoy').textContent = 'LOY --';
-    screen.innerHTML = `<div class="glass death-card">${robotSvg(tpl, true, 'normal')}<div style="font-weight:900;font-size:12px;color:var(--red)">PERMADEATH</div><div style="font-size:11px"><b>${esc(loss.callsign)}</b> • ${esc(loss.name)} (LV ${esc(loss.level)})</div><div class="muted" style="font-size:9.5px">Cause: ${esc(loss.reason)}</div><div class="muted" style="font-size:9px">Total losses: ${state.stats.permadeaths}</div><button id="respawnBtn" class="primary" type="button" style="width:100%;margin-top:4px">Choose a New Companion</button></div>`;
+    screen.innerHTML = `<div class="glass death-card">${robotSvg(tpl, true, 'normal')}<div style="font-weight:900;font-size:12px;color:var(--red)">PERMADEATH</div><div style="font-size:11px"><b>${esc(loss.name)}</b> (LV ${esc(loss.level)})</div><div class="muted" style="font-size:9.5px">Your account tag and friends are still yours.</div><div class="muted" style="font-size:9.5px">Cause: ${esc(loss.reason)}</div><div class="muted" style="font-size:9px">Total losses: ${state.stats.permadeaths}</div><button id="respawnBtn" class="primary" type="button" style="width:100%;margin-top:4px">Choose a New Companion</button></div>`;
     $('respawnBtn').onclick = () => { view = 'picker'; render(); };
     renderLogs(); return;
   }
@@ -150,21 +150,15 @@ function render() {
     renderLogs(); return;
   }
   if (view === 'callsign') {
-    $('hudHp').textContent = 'CALLSIGN'; $('hudLv').textContent = 'LOCK';
-    screen.innerHTML = `<div class="glass" style="text-align:center"><b style="font-size:11.5px">NAME & CALLSIGN</b><div class="muted callsign-help">Your <b>callsign</b> is the 3 characters below. It is also your <b>friend code</b>: friends type it to find and battle you.<br>It stays with this care. The name can change later.</div></div><label class="name-field"><span>${esc((findCreature(pendingBotId) || ROBOTS[0]).name)} NAME (OPTIONAL)</span><input id="nicknameInp" maxlength="12" autocomplete="off" placeholder="Give a name" value="${esc(draftNickname)}"></label><div class="wheel-row">${[0,1,2].map(i => `<div class="wheel-col"><button type="button" data-step="${i}:1">▲</button><strong>${esc(draftCallsign[i])}</strong><button type="button" data-step="${i}:-1">▼</button></div>`).join('')}</div><button id="confirmCsBtn" class="primary" type="button" style="margin-top:auto">Confirm Callsign</button>`;
+    $('hudHp').textContent = 'NEW PET'; $('hudLv').textContent = 'SETUP';
+    const tag = state.accountTag;
+    const tagPicker = tag
+      ? `<strong class="tag-value">${esc(tag)}</strong><p>Already yours. It stays the same with every pet.</p>`
+      : `<p>3 letters or numbers that identify <b>you</b>, not your pet. Friends type it to add you. Pick once; you keep it with every pet.</p><div class="wheel-row">${[0,1,2].map(i => `<div class="wheel-col"><button type="button" data-step="${i}:1">▲</button><strong>${esc(draftCallsign[i])}</strong><button type="button" data-step="${i}:-1">▼</button></div>`).join('')}</div>`;
+    screen.innerHTML = `<div class="glass setup-card"><b>Your pet's name</b><p>Just for this ${esc((findCreature(pendingBotId) || ROBOTS[0]).name)}. Change it any time with ✎.</p><label class="name-field"><span>PET NAME (OPTIONAL)</span><input id="nicknameInp" maxlength="12" autocomplete="off" placeholder="Give your pet a name" value="${esc(draftNickname)}"></label></div><div class="glass setup-card"><b>Your account tag (friend code)</b>${tagPicker}</div><button id="confirmCsBtn" class="primary" type="button" style="margin-top:auto">Meet your pet</button>`;
     $('nicknameInp').oninput = e => { draftNickname = e.target.value; };
     screen.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => { const [i, d] = b.dataset.step.split(':').map(Number); draftCallsign[i] = WHEEL_CHARS[(WHEEL_CHARS.indexOf(draftCallsign[i]) + d + WHEEL_CHARS.length) % WHEEL_CHARS.length]; render(); }; });
     $('confirmCsBtn').onclick = confirmCallsign;
-    renderLogs(); return;
-  }
-  if (view === 'clock') {
-    $('hudHp').textContent = 'CLOCK'; $('hudLv').textContent = '24H SET';
-    screen.innerHTML = `<div class="glass" style="text-align:center"><b style="font-size:11.5px">SET 24-HOUR CLOCK</b><div class="muted" style="font-size:9.5px">One-time initial setup</div></div><div class="wheel-row" style="grid-template-columns:1fr 1fr"><div class="wheel-col"><button type="button" id="hrUp">▲</button><strong>${String(draftHour).padStart(2,'0')}</strong><button type="button" id="hrDn">▼</button></div><div class="wheel-col"><button type="button" id="minUp">▲</button><strong>${String(draftMinute).padStart(2,'0')}</strong><button type="button" id="minDn">▼</button></div></div><button id="confirmClkBtn" class="primary" type="button" style="margin-top:auto">Lock Clock</button>`;
-    $('hrUp').onclick = () => { draftHour = (draftHour + 1) % 24; render(); };
-    $('hrDn').onclick = () => { draftHour = (draftHour + 23) % 24; render(); };
-    $('minUp').onclick = () => { draftMinute = (draftMinute + 5) % 60; render(); };
-    $('minDn').onclick = () => { draftMinute = (draftMinute + 55) % 60; render(); };
-    $('confirmClkBtn').onclick = confirmClock;
     renderLogs(); return;
   }
   if (!bot) { view = 'picker'; render(); return; }
@@ -345,7 +339,7 @@ function render() {
   }).join('');
   const nameRow = renaming
     ? `<form id="renameForm" class="rename-row"><input id="renameInp" maxlength="12" autocomplete="off" value="${esc(bot.nickname || '')}" placeholder="${esc(bot.name)}" aria-label="Creature name"><button type="submit" class="pill">Save</button></form>`
-    : `<span class="name-line"><b>${esc(shownCallsign)} • ${esc(petName)}</b><button id="renameBtn" class="pill rename-btn" type="button" aria-label="Rename creature">✎</button></span>`;
+    : `<span class="name-line"><b>${esc(petName)}</b><button id="renameBtn" class="pill rename-btn" type="button" aria-label="Rename pet">✎</button><small class="account-tag">Your tag: ${esc(shownCallsign)}</small></span>`;
   screen.innerHTML = `
     ${phoneTheme.backdrop(tpl.type, tpl.id, habitat.id)}
     <div class="hangar-bay habitat-${habitat.id}" ${habitat.bg ? `style="background:${habitat.bg}"` : ''}>

@@ -29,7 +29,6 @@
           }
           try {
             await new Promise(resolve => setTimeout(resolve, 50));
-            state.clock.configured = true;
             await confirmCallsign();
             test('Existing saves default to the garden', document.querySelector('.habitat-garden') && !state.careHabitat);
             const pick = id => { document.getElementById('mapBtn').click(); document.querySelector('[data-scene="' + id + '"]').click(); };

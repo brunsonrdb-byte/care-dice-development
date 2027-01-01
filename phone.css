@@ -133,6 +133,11 @@ button:hover:not(:disabled){border-color:var(--accent)}
 .presence{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:#c3b8c9}
 .presence.on{background:#3fb46e}
 .callsign-help{font-size:11px;line-height:1.4}
+.setup-card{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none;text-align:center;font-size:14px}
+.setup-card p{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.setup-card .name-field,.setup-card .wheel-row{align-self:stretch}
+.tag-value{font-size:28px;letter-spacing:.3em;color:var(--accent)}
+.account-tag{margin-left:8px;font-size:10px;color:var(--muted)}
 .screen .lobby button{min-height:40px;padding:6px 12px;border-radius:999px}
 .match-result{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(40,25,50,.55)}
 .match-result>div{width:min(300px,100%);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;padding:22px;border-radius:24px;background:var(--card,#fff);color:var(--ink,#3b2f4a);box-shadow:0 20px 50px rgba(0,0,0,.35)}

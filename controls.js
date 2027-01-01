@@ -39,9 +39,9 @@ if ($('importBtn')) $('importBtn').onclick = () => {
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw), base = SaveStore.defaultState();
-    state = { ...base, ...parsed, schemaVersion: 3, clock: { ...base.clock, ...(parsed.clock || {}) }, stats: { ...base.stats, ...(parsed.stats || {}) } };
+    state = { ...base, ...parsed, schemaVersion: 3, stats: { ...base.stats, ...(parsed.stats || {}) } };
     SaveStore.save(state); radarOpen = false; selectedPeerIds.clear();
-    abortBattleToHangar(!state.bot ? 'picker' : !state.bot.callsignLocked ? 'callsign' : !state.clock.configured ? 'clock' : 'hangar', true);
+    abortBattleToHangar(!state.bot ? 'picker' : !state.bot.callsignLocked ? 'callsign' : 'hangar', true);
     render(); toast('Save imported.');
   } catch { toast('Invalid JSON.'); }
 };

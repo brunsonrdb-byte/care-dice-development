@@ -33,7 +33,7 @@
   const resetBtn = `<button id="previewNewCreature" type="button" title="New creature (preview only)" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:99999;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid #fff8;background:#102030aa;color:#fff;font:600 13px system-ui;cursor:pointer">↺</button>
   <script>
     document.getElementById('previewNewCreature').addEventListener('click', () => {
-      if (!confirm('Clear this creature and pick a new one? (Clock lock is kept. Local preview only.)')) return;
+      if (!confirm('Clear this creature and pick a new one? (Local preview only.)')) return;
       try {
         const s = JSON.parse(localStorage.getItem(SaveStore.key()) || '{}');
         s.bot = null; s.activeBattle = null; s.lastLoss = null; s.sleeping = false;
@@ -50,9 +50,8 @@
   const autoBattle = `<script>
     (() => {
       const timer = setInterval(async () => {
-        if (typeof view === 'undefined' || !['hangar', 'picker', 'clock'].includes(view)) return;
+        if (typeof view === 'undefined' || !['hangar', 'picker'].includes(view)) return;
         clearInterval(timer);
-        if (!state.clock.configured) state.clock = { configured: true, offsetSec: 43200, anchoredAt: ClockProvider.nowEpochMs() };
         if (!state.bot) { pendingBotId = 'fox_ember'; draftCallsign = ['A', 'C', 'E']; await confirmCallsign(); }
         state.activeBattle = null;
         SimulatedProximityProvider.invite = async () => 'ACCEPTED';

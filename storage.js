@@ -19,7 +19,6 @@ const SaveStore = {
     const now = ClockProvider.nowEpochMs();
     return {
       schemaVersion: 3, updatedAt: now, sleeping: false,
-      clock: { configured: false, offsetSec: 0, anchoredAt: now },
       bot: null, lastLoss: null, activeBattle: null, devCallsignOverride: '',
       stats: { wins: 0, losses: 0, brawls: 0, streak: 0, permadeaths: 0 },
       logs: ['Boot complete. Choose a creature.']
@@ -41,7 +40,6 @@ const SaveStore = {
       } : null;
       return {
         ...base, ...parsed, schemaVersion: 3,
-        clock: { ...base.clock, ...(parsed.clock || {}) },
         bot: migratedBot,
         lastLoss: parsed.lastLoss || null,
         stats: { ...base.stats, ...(parsed.stats || {}) },

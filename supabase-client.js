@@ -107,6 +107,9 @@
     reserveHandle(handle) {
       return rpc('reserve_handle', { p_handle: handle });
     },
+    myHandle() {
+      return rpc('my_handle');
+    },
     releaseOwnHandle() {
       return rpc('release_own_handle');
     },
