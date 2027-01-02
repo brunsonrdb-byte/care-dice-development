@@ -134,6 +134,9 @@
     setOwnLook(templateId, habitatId) {
       return rpc('set_own_look', { p_template_id: templateId, p_habitat_id: habitatId });
     },
+    setOwnDiceSkin(skin) {
+      return rpc('set_own_dice_skin', { p_skin: skin });
+    },
     acknowledgeMatch(matchId) {
       return rpc('acknowledge_match_result', { p_match_id: matchId });
     },
@@ -173,11 +176,10 @@
         p_action_id: actionId
       });
     },
-    submitCriticalRoll(matchId, turnVersion, actionId) {
-      return rpc('submit_critical_roll', {
+    confirmExchange(matchId, turnVersion) {
+      return rpc('confirm_exchange', {
         p_match_id: matchId,
-        p_expected_turn_version: turnVersion,
-        p_action_id: actionId
+        p_expected_turn_version: turnVersion
       });
     },
     leaveMatch(matchId, turnVersion) {

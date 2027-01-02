@@ -136,7 +136,7 @@
     `;
     const html = app
       .replace('<head>', `<head><base href="${base}">`)
-      .replace('<script src="config.js"></script>', `<script>${setup}<\/script><script src="config.js"><\/script>`)
+      .replace(/<script src="config\.js[^"]*"><\/script>/, tag => `<script>${setup}<\/script>${tag}`)
       .replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>', '')
       .replace('</body>', `<script>${check}<\/script></body>`);
     const result = await new Promise(resolve => {

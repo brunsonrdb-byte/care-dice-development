@@ -5,7 +5,7 @@
   "start_url": "./od91.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#fde7dc",
   "theme_color": "#fde7dc",
   "icons": [

@@ -1,6 +1,8 @@
-const CACHE_NAME = 'care-dice-shell-v28';
+const CACHE_NAME = 'care-dice-shell-v30';
 const APP_SHELL = [
   './',
+  './rotate.js',
+  './rotate.css',
   './baby.js',
   './baby.css',
   './od91.html',
@@ -9,9 +11,9 @@ const APP_SHELL = [
   './phone.css',
   './phone-theme.js',
   './phone-settings.js',
-  './habitat-dice.js',
-  './phone-battle.js',
-  './phone-battle.css',
+  './dice.js',
+  './battle-scene.js',
+  './battle-scene.css',
   './config.js',
   './combat.js',
   './creatures.js',

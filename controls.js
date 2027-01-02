@@ -18,20 +18,6 @@ if ($('devCallsignInp')) $('devCallsignInp').onchange = e => { state.devCallsign
 if ($('navHangar')) $('navHangar').onclick = () => { if (busy && isBattleActive()) return pauseBattleToHangar(); if (busy) return; radarOpen = false; abortBattleToHangar(state.bot ? 'hangar' : 'picker', true); render(); };
 if ($('navRadar')) $('navRadar').onclick = () => { if (busy && isBattleActive()) pauseBattleToHangar(); if (busy) return; if (!state.bot) return toast('Pick a robot first.'); abortBattleToHangar('hangar', true); peers = SimulatedProximityProvider.scan(); radarOpen = true; render(); };
 if ($('navPicker')) $('navPicker').onclick = () => { if (busy) return; radarOpen = false; abortBattleToHangar('picker', true); render(); };
-if ($('forceCritBtn')) $('forceCritBtn').onclick = async () => {
-  const btn = $('forceCritBtn');
-  if (btn.dataset.running === '1') return;
-  if (!isBattleActive()) return toast('Start a battle first.');
-  if (busy || battle.critical) return toast('Finish current roll first.');
-  const playerIdx = battle.participants.findIndex(p => p.isPlayer && p.alive);
-  if (playerIdx < 0) return toast('No active player in battle.');
-  btn.dataset.running = '1'; btn.disabled = true;
-  try {
-    await runCritical(playerIdx, RULES.CRIT_THRESHOLD + 3, async () => {
-      if (isBattleActive() && !busy) { if (advanceTurn()) return; render(); await driveBattleLoop(); }
-    });
-  } finally { btn.dataset.running = '0'; btn.disabled = false; }
-};
 if ($('toggleLogBtn')) $('toggleLogBtn').onclick = () => { const f = $('logFeed'); f.classList.toggle('hidden'); $('toggleLogBtn').textContent = f.classList.contains('hidden') ? 'Show' : 'Hide'; };
 if ($('exportBtn')) $('exportBtn').onclick = () => { navigator.clipboard?.writeText(JSON.stringify(state, null, 2)).catch(() => {}); toast('Save JSON copied.'); };
 if ($('importBtn')) $('importBtn').onclick = () => {

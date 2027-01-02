@@ -42,7 +42,10 @@
             render();
             test('Unknown habitat values display the garden', shownScene().includes('habitat-garden'));
             const allPlaces = CARE_HABITATS.map(h => h.id).concat(FAMILY_SCENES.fox.map(s => s.id));
-            test('Every habitat has its own die object', allPlaces.every(id => habitatDice.has(id)) && new Set(allPlaces.map(id => habitatDice.get(id).name)).size === allPlaces.length);
+            document.getElementById('menuBtn').click();
+            document.querySelector('[data-skin="jade"]').click();
+            document.getElementById('setClose').click();
+            test('A dice skin picked in settings is saved and shown', SaveStore.load().diceSkin === 'jade' && document.querySelector('.pet-die svg'));
             state.careHabitat = 'raccoon_autumn_park';
             render();
             test('A retired habitat in an old save shows the garden', shownScene().includes('habitat-garden'));
@@ -61,7 +64,7 @@
       frame.sandbox = 'allow-scripts';
       frame.srcdoc = app
         .replace('<head>', '<head><base href="' + base + '">')
-        .replace('<script src="config.js"><\/script>', '<script>' + setup + '<\/script><script src="config.js"><\/script>')
+        .replace(/<script src="config\.js[^"]*"><\/script>/, tag => '<script>' + setup + '<\/script>' + tag)
         .replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>', '')
         .replace('</body>', '<script>' + check + '<\/script></body>');
       const timeout = setTimeout(() => {

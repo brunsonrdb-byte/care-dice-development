@@ -101,7 +101,7 @@ const CareDiceNetwork = {
   battleProfile(bot) {
     return {
       level: Number(bot.level || 1),
-      hp: Math.max(1, Math.min(GameRules.maxHpForLevel(bot.level || 1), Number(bot.hp || 1))),
+      hp: Math.max(1, Math.min(GameRules.maxHpForLevel(bot.level || 1), Math.floor(Number(bot.hp || 1)))),
       atk_pen: Math.max(0, Math.min(4, Number(bot.atkPenalty || 0))),
       def_pen: Math.max(0, Math.min(4, Number(bot.defPenalty || 0))),
       grid: Array.isArray(bot.grid) ? bot.grid : GameRules.createGrid(),
@@ -187,9 +187,8 @@ const CareDiceNetwork = {
     return window.CareDiceSupabase.submitDefense(matchId, turnVersion, actionId);
   },
 
-  async submitCriticalRoll(matchId, turnVersion) {
-    const actionId = crypto.randomUUID();
-    return window.CareDiceSupabase.submitCriticalRoll(matchId, turnVersion, actionId);
+  async confirmExchange(matchId, turnVersion) {
+    return window.CareDiceSupabase.confirmExchange(matchId, turnVersion);
   },
 
   async leaveMatch(matchId, turnVersion) {

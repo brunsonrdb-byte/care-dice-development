@@ -52,7 +52,7 @@ function render() {
   $('hudClk').textContent = ClockProvider.time();
   if ($('devCallsignInp')) $('devCallsignInp').value = state.devCallsignOverride || '';
   $('amoled').classList.toggle('sleeping', Boolean(state.sleeping));
-  $('alertLed').classList.toggle('on', view === 'battle' && battle?.phase === 'await_player_def');
+  $('alertLed').classList.toggle('on', view === 'battle' && battleActor(battle) === 0);
 
   const bot = state.bot, screen = $('screen');
   if (view === 'guest') {
@@ -128,14 +128,14 @@ function render() {
     const loss = state.lastLoss || { templateId: ROBOTS[0].id, name: 'BOT', callsign: '---', level: 1, reason: 'destroyed' };
     const tpl = findCreature(loss.templateId) || ROBOTS[0];
     $('hudHp').textContent = 'OFFLINE'; $('hudLv').textContent = 'LOST';
-    $('modAtk').textContent = 'ATK PEN -0'; $('modDef').textContent = 'DEF PEN -0'; $('modLoy').textContent = 'LOY --';
+    $('modAtk').textContent = 'W --'; $('modDef').textContent = 'L --'; $('modLoy').textContent = 'LOY --';
     screen.innerHTML = `<div class="glass death-card">${robotSvg(tpl, true, 'normal')}<div style="font-weight:900;font-size:12px;color:var(--red)">PERMADEATH</div><div style="font-size:11px"><b>${esc(loss.name)}</b> (LV ${esc(loss.level)})</div><div class="muted" style="font-size:9.5px">Your account tag and friends are still yours.</div><div class="muted" style="font-size:9.5px">Cause: ${esc(loss.reason)}</div><div class="muted" style="font-size:9px">Total losses: ${state.stats.permadeaths}</div><button id="respawnBtn" class="primary" type="button" style="width:100%;margin-top:4px">Choose a New Companion</button></div>`;
     $('respawnBtn').onclick = () => { view = 'picker'; render(); };
     renderLogs(); return;
   }
   if (view === 'picker') {
     $('hudHp').textContent = 'NO BOT'; $('hudLv').textContent = 'SELECT';
-    $('modAtk').textContent = 'ATK PEN -0'; $('modDef').textContent = 'DEF PEN -0'; $('modLoy').textContent = 'LOY --';
+    $('modAtk').textContent = 'W --'; $('modDef').textContent = 'L --'; $('modLoy').textContent = 'LOY --';
     const types = ANIMAL_TYPES.filter(type => LAUNCH_ROSTER.some(c => c.type === type.id));
     const activeType = types.find(type => type.id === pendingTypeId) || types[0];
     pendingTypeId = activeType.id;
@@ -144,7 +144,7 @@ function render() {
       const [main, soft] = phoneTheme.accent(r.id);
       return `<button class="bot-card deco" type="button" data-pick="${esc(r.id)}" style="--card-accent:${main};--card-tint:${soft}">${renderCreatureSvg(r)}<b>${esc(r.name)}</b><small>${esc(r.role)}</small></button>`;
     }).join('');
-    screen.innerHTML = `<div class="picker-head"><b>Choose a companion</b><span class="muted">H tile = permadeath • KO = recover</span></div><div class="family-tabs" role="tablist">${tabs}</div><div class="picker-grid">${cards}</div>`;
+    screen.innerHTML = `<div class="picker-head"><b>Choose a companion</b><span class="muted">Lose a battle? Care brings them back</span></div><div class="family-tabs" role="tablist">${tabs}</div><div class="picker-grid">${cards}</div>`;
     screen.querySelectorAll('[data-type]').forEach(b => { b.onclick = () => { pendingTypeId = b.dataset.type; render(); }; });
     screen.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => startRobotSelection(b.dataset.pick); });
     renderLogs(); return;
@@ -166,132 +166,20 @@ function render() {
   const battlePlayer = isBattleActive() ? battle.participants.find(p => p.isPlayer) : null;
   const hudHpCur = battlePlayer ? Math.floor(clampHp(battlePlayer.hp, battlePlayer.maxHp)) : Math.floor(clampHp(bot.hp, bot.maxHp));
   const hudHpMax = battlePlayer ? battlePlayer.maxHp : bot.maxHp;
-  const hudAtkPen = battlePlayer ? battlePlayer.atkPen : bot.atkPenalty;
-  const hudDefPen = battlePlayer ? battlePlayer.defPen : bot.defPenalty;
-  const die = GameRules.dieSidesForLevel(bot.level);
+  const die = RULES.BATTLE_DIE;
   const xpNeed = GameRules.xpForNextLevel(bot.level);
   const xpPct = bot.level >= RULES.MAX_LEVEL ? 100 : Math.min(100, Math.round((bot.xp / xpNeed) * 100));
   const shownCallsign = state.devCallsignOverride || bot.callsign;
   $('hudHp').textContent = `HP ${hudHpCur}/${hudHpMax}`;
   $('hudLv').textContent = `LV ${bot.level} • D${die}`;
   $('modHp').textContent = `♥ ${hudHpCur}/${hudHpMax}`;
-  $('modAtk').textContent = `ATK PEN -${hudAtkPen}`;
-  $('modDef').textContent = `DEF PEN -${hudDefPen}`;
+  $('modAtk').textContent = `W ${state.stats.wins}`;
+  $('modDef').textContent = `L ${state.stats.losses}`;
   $('modLoy').textContent = `LOY ${Math.round(bot.loyalty)}`;
 
   if (view === 'battle' && battle) {
-    if (battle.critical) {
-      const c = battle.critical;
-      const target = battle.participants[c.targetIdx] || battle.participants.find(p => p.id === c.targetId) || battle.participants[0];
-      const cells = target.grid.map((v, i) => {
-        const used = target.usedTiles.includes(i);
-        const hit = c.resolved && c.row === Math.floor(i / 6) + 1 && c.col === (i % 6) + 1;
-        return `<div class="tile ${esc(v)} ${used ? 'used' : ''} ${hit ? `hit ${esc(v || 'SAFE')}` : ''} ${!c.resolved && c.col === (i % 6) + 1 ? 'lane' : ''}">${esc(v)}</div>`;
-      }).join('');
-      const arena = phoneBattle.arenaFor(target);
-      const isAwaitCol = c.isPlayer && c.stage === 'await_col';
-      const isAwaitRow = c.isPlayer && c.stage === 'await_row';
-      const isAwaitNetworkRoll = c.isPlayer && c.stage === 'await_network_roll';
-      const showCritBtn = (isAwaitCol || isAwaitRow || isAwaitNetworkRoll) && !busy && !critRollInFlight;
-      const bannerText = c.tile === 'H' ? `C${c.col}R${c.row} • H: DESTRUCTION` : c.tile === 'A' ? `C${c.col}R${c.row} • A: ATK PEN` : c.tile === 'D' ? `C${c.col}R${c.row} • D: DEF PEN` : `C${c.col}R${c.row} • SAFE`;
-      screen.innerHTML = `${phoneBattle.backdrop(arena)}${phoneBattle.card(target, arena, `CRIT ${c.damage} DMG`)}${phoneBattle.stage(arena, `<div class="crit-dice" style="--d:${arena.color}"><div class="crit-die obj s-${arena.style} ${c.stage === 'col_rolling' ? 'rolling' : c.col !== null ? 'settled' : ''}">${arena.die.art()}<small>COL • D6</small><b id="critColVal">${c.col !== null ? c.col : '-'}</b></div><div class="crit-die obj s-${arena.style} ${c.stage === 'row_rolling' ? 'rolling' : c.row !== null ? 'settled' : ''}">${arena.die.art()}<small>ROW • D6</small><b id="critRowVal">${c.row !== null ? c.row : '-'}</b></div></div>`, false, c.resolved)}<div class="grid6 s-${arena.style}" style="--d:${arena.color};--soft:${arena.soft}">${cells}</div>${c.resolved ? `<div class="battle-say">${esc(bannerText)}</div>` : ''}${showCritBtn ? `<button id="critRollBtn" class="primary crit-roll-btn" type="button" style="--d:${arena.color}">${isAwaitNetworkRoll ? 'ROLL CRITICAL GRID D6×2' : isAwaitCol ? 'ROLL COLUMN D6' : 'ROLL ROW D6'}</button>` : ''}<div class="ticker">${battle.ticker.map(t => `<div class="ticker-line">${esc(t)}</div>`).join('')}</div>`;
-      const rollBtn = $('critRollBtn');
-      if (rollBtn) {
-        rollBtn.onclick = async () => {
-          if (!battle || !battle.critical || busy || critRollInFlight) return;
-          if (battle.serverMatchId && battle.critical.stage === 'await_network_roll') {
-            busy = true;
-            rollBtn.disabled = true;
-            render();
-            try {
-              await CareDiceNetwork.submitCriticalRoll(battle.serverMatchId, battle.serverTurnVersion);
-              await refreshNetworkMatch();
-            } catch (err) {
-              busy = false;
-              render();
-              toast(err.message || 'Critical roll could not be submitted.', 2600);
-            }
-            return;
-          }
-          const axis = battle.critical.stage === 'await_col' ? 'col' : battle.critical.stage === 'await_row' ? 'row' : null;
-          if (!axis) return;
-          rollBtn.disabled = true;
-          resolveCriticalAxis(axis, battleSessionId);
-        };
-      }
-      return;
-    }
-
-    const turnP = battle.participants[battle.turnIdx];
-    const isMyAtk = turnP?.isPlayer && battle.phase === 'ready' && !busy;
-    const isMyDef = battle.phase === 'await_player_def' && !busy;
-    const foes = battle.participants.filter(p => !p.isPlayer && p.alive);
-    const selectedFoe = ensureValidTarget();
-    const selIdx = selectedFoe ? foes.findIndex(f => f.id === selectedFoe.id) : -1;
-    const canCycle = foes.length > 1 && !busy;
-    const pair = battle.activePair || {};
-    const me = battle.participants.find(p => p.isPlayer);
-    const byId = id => battle.participants.find(p => p.id === id);
-    // Who is fighting right now, so both of their places and dice can be shown.
-    const attacker = isMyAtk ? turnP : (isMyDef ? byId(battle.pendingAttackerId) : byId(pair.atkId)) || turnP;
-    let defender = isMyAtk ? selectedFoe : isMyDef ? me : byId(pair.defId) || selectedFoe;
-    if (defender === attacker) defender = me === attacker ? selectedFoe : me;
-    const lower = defender?.isPlayer ? defender : attacker;
-    const upper = lower === defender ? attacker : defender;
-    const atkLabelHandle = isMyAtk ? turnP.handle : (pair.atkHandle || turnP?.handle || 'ATK');
-    const defLabelHandle = isMyAtk ? (selectedFoe?.handle || 'DEF') : isMyDef ? shownCallsign : (pair.defHandle || selectedFoe?.handle || 'DEF');
-    // One half of the arena per fighter: their place, creature, die and HP.
-    const side = (p, mirrored) => {
-      if (!p) return { scenery: '', card: '', stage: '' };
-      const arena = phoneBattle.arenaFor(p);
-      const atk = p === attacker;
-      const value = atk ? battle.lastAtk : battle.lastDef;
-      const dice = phoneBattle.die(p, arena, atk ? 'ATK' : 'DEF', value, atk ? isMyAtk : isMyDef, atk ? atkLabelHandle : defLabelHandle);
-      return {
-        scenery: phoneBattle.scenery(arena, mirrored ? [30, 70] : [6, 88]),
-        card: phoneBattle.card(p, arena, atk ? 'ATK' : 'DEF'),
-        stage: phoneBattle.stage(arena, dice, mirrored, battle.phase === 'animating' && typeof value === 'number')
-      };
-    };
-    const top = side(upper, true), bottom = side(lower, false);
-
-    const chatPanel = chatOpen ? `<div class="chat-panel"><div class="chat-head"><b>Battle Chat</b><button id="closeChatBtn" class="pill" type="button">Close</button></div><div class="chat-log">${EphemeralChatLobby.messages.length ? EphemeralChatLobby.messages.map(m => `<div><b>${esc(m.by)}</b> ${esc(m.text)}</div>`).join('') : '<div class="muted">No saved chat records.</div>'}</div><div class="chat-send"><input id="chatInp" maxlength="160" placeholder="Message"><button id="chatSendBtn" type="button">Send</button></div></div>` : '';
-    screen.innerHTML = `<div class="duel"><section class="duel-side top">${top.scenery}<div class="target-panel"><button id="tgtPrev" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>◀</button><div class="target-meta"><b>${selectedFoe ? `TARGET: ${esc(selectedFoe.handle)} | HP ${Math.floor(selectedFoe.hp)}` : 'NO TARGETS'}</b><small>${selectedFoe ? `${selIdx + 1}/${foes.length} • PEN -${selectedFoe.atkPen}/-${selectedFoe.defPen}` : '0/0'}</small></div><button id="tgtNext" class="acq-btn" type="button" ${canCycle ? '' : 'disabled'}>▶</button></div>${top.card}${top.stage}</section><div class="combat-status"><span class="turn-pill">${isMyAtk ? 'YOUR ATK' : isMyDef ? 'DEFEND!' : `TURN: ${esc(turnP?.handle || '--')}`}</span><span class="pen-pill">${foes.length} FOES LEFT</span></div><section class="duel-side bottom">${bottom.scenery}${bottom.stage}${bottom.card}<div class="ticker">${battle.ticker.map(t => `<div class="ticker-line">${esc(t)}</div>`).join('')}</div><div class="battle-actions"><button id="chatBtn" class="pill" type="button">${chatOpen ? 'Chat Open' : 'Chat'}</button><button id="pauseBattleBtn" class="pill" type="button" ${busy ? 'disabled' : ''}>Pause &amp; Save</button><button id="retreatBtn" class="danger" type="button" ${busy ? 'disabled' : ''}>Leave Match</button></div></section></div>${chatPanel}`;
-    $('tgtPrev').onclick = () => cycleTarget(-1); $('tgtNext').onclick = () => cycleTarget(1);
-    $('atkWheel').onclick = playerAttackTarget; $('defWheel').onclick = playerDefendNow;
-    $('chatBtn').onclick = () => {
-      chatOpen = !chatOpen;
-      if (chatOpen && battle?.serverMatchId) startChatPolling(battle.serverMatchId);
-      if (!chatOpen && chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
-      render();
-    };
-    $('pauseBattleBtn').onclick = pauseBattleToHangar;
-    if ($('closeChatBtn')) $('closeChatBtn').onclick = () => {
-      chatOpen = false;
-      if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
-      render();
-    };
-    if ($('chatSendBtn')) $('chatSendBtn').onclick = async () => {
-      const inp = $('chatInp');
-      if (!inp?.value.trim()) return;
-      try {
-        if (battle?.serverMatchId) {
-          const opponent = battle.participants.find(p => p.userId && !p.isPlayer);
-          await EphemeralChatLobby.send(inp.value, opponent?.userId || null, battle.serverMatchId);
-          inp.value = '';
-          await EphemeralChatLobby.receive(battle.serverMatchId);
-          render();
-        } else {
-          await EphemeralChatLobby.send(inp.value);
-          inp.value = '';
-          render();
-        }
-      } catch (err) {
-        toast(err.message || 'Chat message could not be sent.', 2200);
-      }
-    };
-    $('retreatBtn').onclick = deliberatelyLeaveBattle;
-    return;
+    battleScene.show(screen);
+    renderLogs(); return;
   }
 
   if (radarOpen) {
@@ -354,7 +242,7 @@ function render() {
     ${phoneTheme.frame(tpl.type, tpl.id, habitat.id)}
     <button id="mapBtn" class="map-btn" type="button" aria-expanded="${sceneMapOpen}" aria-label="Map: ${esc(habitat.label)}">${phoneTheme.miniMap(sceneList, habitat.id)}</button>
     <div class="care-top">
-      <div class="glass name-card deco"><div class="name-head">${nameRow}<span class="muted">W${state.stats.wins} L${state.stats.losses}</span></div><div class="pet-stats"><span class="pet-hp">♥ ${hudHpCur}/${hudHpMax}</span><span class="pet-lv">LV ${bot.level} • D${die}</span><div class="xp-wrap"><div class="xp-fill" style="width:${xpPct}%"></div></div></div></div>
+      <div class="glass name-card deco"><div class="name-head">${nameRow}<span class="muted">W${state.stats.wins} L${state.stats.losses}</span></div><div class="pet-stats"><span class="pet-hp">♥ ${hudHpCur}/${hudHpMax}</span><span class="pet-lv">LV ${bot.level}</span><span class="pet-die" title="Your battle die">${diceSkins.svg(die, state.diceSkin)}</span><div class="xp-wrap"><div class="xp-fill" style="width:${xpPct}%"></div></div></div></div>
       <div class="care-overview glass"><div class="care-vitals">${careBars}</div><div class="care-needs ${dueNeeds.length ? 'due' : ''}">${careNeedsText}</div></div>
     </div>
     <div class="care-corners hangar-actions">${resumeBtn}<button id="playBtn" type="button" ${busy || playRemaining ? 'disabled' : ''}>${esc(playButtonText)}</button><button id="openRadarBtn" class="primary" type="button">Battle Lobby</button>${multiplayer.alertCount() ? `<span class="lobby-badge">${multiplayer.alertCount()}</span>` : ''}</div>

@@ -97,6 +97,9 @@ button:hover:not(:disabled){border-color:var(--accent)}
 .settings-card section{display:flex;flex-direction:column;gap:8px}
 .settings-card h3{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .settings-card p{margin:0;font-size:11px}
+.turn-row{display:flex;gap:6px}
+.turn-row button{flex:1}
+.turn-row .pill.selected{background:var(--accent);color:#fff}
 .look-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
 .look-head span{display:flex;gap:6px}
 .screen ~ .settings-sheet .look-head button,.custom-color{min-height:30px;padding:4px 10px;font-size:10px}
@@ -106,6 +109,11 @@ button:hover:not(:disabled){border-color:var(--accent)}
 .swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-top:6px}
 .screen ~ .settings-sheet .swatch{min-height:0;width:100%;aspect-ratio:1;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--edge)}
 .screen ~ .settings-sheet .swatch.selected{box-shadow:0 0 0 3px var(--ink)}
+.skin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.screen ~ .settings-sheet .skin-chip{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:9px;border-radius:16px;background:#fff;border:2px solid transparent;box-shadow:0 0 0 1px var(--edge)}
+.screen ~ .settings-sheet .skin-chip.selected{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.skin-chip svg{width:44px;height:46px}
+.pet-die{display:inline-flex}.pet-die svg{width:18px;height:19px}
 @media (prefers-reduced-motion:reduce){.settings-card{animation:none}}
 
 .screen .bot-actor{width:84px;height:84px;margin:-42px 0 0 -42px;top:75%;box-shadow:none;transition:transform 1.4s cubic-bezier(.35,.1,.3,1)}

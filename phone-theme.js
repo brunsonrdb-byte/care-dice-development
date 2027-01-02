@@ -137,7 +137,7 @@ const phoneTheme = (() => {
   function map(scenes, currentId, familyScenes, groups) {
     const close = '<button id="mapCloseBtn" class="map-close" type="button" aria-label="Close map">✕</button>';
     if (!familyScenes) {
-      const chip = scene => `<button type="button" class="map-chip ${scene.id === currentId ? 'selected' : ''}" data-scene="${scene.id}"><svg viewBox="0 0 100 100" aria-hidden="true">${habitatDice.get(scene.id).art()}</svg><span>${scene.label}</span></button>`;
+      const chip = scene => `<button type="button" class="map-chip ${scene.id === currentId ? 'selected' : ''}" data-scene="${scene.id}"><svg viewBox="0 200 400 400" aria-hidden="true" style="border-radius:50%;background:${scene.bg || '#cdeab4'}">${scene.art.replace(/ class="prop [^"]*"[^>]*?role="button"[^>]*>/g, '>')}</svg><span>${scene.label}</span></button>`;
       const sections = groups.map(group => `<div class="map-group">${group.archetype.label}</div>${group.habitats.map(chip).join('')}`).join('');
       return `<div class="scene-map scene-list deco" role="dialog" aria-label="Choose a place">${close}<b>Where to?</b><div class="map-list">${sections}</div></div>`;
     }

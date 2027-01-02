@@ -43,39 +43,10 @@ function withRandomSequence(values, run) {
   }
 }
 
-function makeTarget(tile, overrides = {}) {
-  const grid = Array(36).fill('');
-  grid[0] = tile;
-  return {
-    handle: 'TEST',
-    isPlayer: false,
-    grid,
-    usedTiles: [],
-    atkPen: 0,
-    defPen: 0,
-    hp: 30,
-    maxHp: 30,
-    ...overrides
-  };
-}
-
-function applyFirstTile(target) {
-  return applyCriticalTileEffect(target, {
-    row: 1,
-    col: 1,
-    effectApplied: false,
-    resolved: false
-  });
-}
-
-test('HP and die progression retain their combat values', () => {
+test('HP progression retains its combat values', () => {
   assertEqual(GameRules.maxHpForLevel(1), 30, 'Level 1 HP');
   assertEqual(GameRules.maxHpForLevel(2), 38, 'Level 2 HP');
   assertEqual(GameRules.maxHpForLevel(10), 102, 'Maximum-level HP');
-  assertEqual(GameRules.dieSidesForLevel(1), 10, 'Starting die');
-  assertEqual(GameRules.dieSidesForLevel(2), 11, 'Level 2 die');
-  assertEqual(GameRules.dieSidesForLevel(10), 20, 'Maximum die');
-  assertEqual(GameRules.dieSidesForLevel(11), 20, 'Die remains capped');
 });
 
 test('Die rolls include both endpoints', () => {
@@ -87,9 +58,15 @@ test('Die rolls include both endpoints', () => {
   });
 });
 
-test('Critical damage begins above the threshold', () => {
-  assertEqual(GameRules.isCriticalDamage(5), false, 'Threshold damage is not critical');
-  assertEqual(GameRules.isCriticalDamage(6), true, 'Damage above threshold is critical');
+test('The higher roll wins and deals the difference', () => {
+  assertEqual(JSON.stringify(GameRules.resolveExchange(15, 7, 30, 30, 0.5)), '{"loser":"defender","hard":false,"damage":8}', 'Attack wins');
+  assertEqual(JSON.stringify(GameRules.resolveExchange(3, 10, 5, 30, 0.5)), '{"loser":"attacker","hard":false,"damage":5}', 'Counter, capped at remaining HP');
+  assertEqual(GameRules.resolveExchange(9, 9, 30, 30, 0).damage, 0, 'A tie never hits, even on a hard-hit chance');
+});
+
+test('A rare hard hit takes all remaining HP', () => {
+  assertEqual(GameRules.resolveExchange(8, 7, 30, 25, 0.0099).damage, 25, 'Inside the 1% chance');
+  assertEqual(GameRules.resolveExchange(8, 7, 30, 25, 0.01).damage, 1, 'Outside the 1% chance');
 });
 
 test('Play care raises loyalty without exceeding its cap', () => {
@@ -145,32 +122,6 @@ test('Critical grid contains the expected tile counts', () => {
     assertEqual(grid.filter(tile => tile === 'H').length, 1, 'Fatal tiles');
     assertEqual(grid.filter(tile => tile === '').length, 27, 'Safe tiles');
   }
-});
-
-test('Critical attack penalty applies once and respects its cap', () => {
-  const target = makeTarget('A', { atkPen: 3 });
-  assertEqual(applyFirstTile(target), 'A', 'Tile result');
-  assertEqual(target.atkPen, 4, 'Attack penalty reaches its cap');
-  assertEqual(target.usedTiles.length, 1, 'Tile is recorded as used');
-  applyFirstTile(target);
-  assertEqual(target.atkPen, 4, 'Used tile does not apply twice');
-});
-
-test('Critical defense tile adds a defense penalty', () => {
-  const target = makeTarget('D', { defPen: 3 });
-  assertEqual(applyFirstTile(target), 'D', 'Tile result');
-  assertEqual(target.defPen, 4, 'Defense penalty reaches its cap');
-  assertArrayEqual(target.usedTiles, [0], 'Used tile index');
-  applyFirstTile(target);
-  assertEqual(target.defPen, 4, 'Used tile does not apply twice');
-});
-
-test('Safe critical tile does not change penalties', () => {
-  const target = makeTarget('');
-  assertEqual(applyFirstTile(target), 'SAFE', 'Empty grid cell is safe');
-  assertEqual(target.atkPen, 0, 'Attack penalty remains unchanged');
-  assertEqual(target.defPen, 0, 'Defense penalty remains unchanged');
-  assertArrayEqual(target.usedTiles, [0], 'Safe tile is still consumed');
 });
 
 test('Initiative is resolved from highest to lowest', () => {

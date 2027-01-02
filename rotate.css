@@ -1,0 +1,32 @@
+/* Landscape layout (body.wide) and the counter-turn used by the rotation lock (body.turned). */
+body{--in-t:env(safe-area-inset-top,0px);--in-r:env(safe-area-inset-right,0px);--in-b:env(safe-area-inset-bottom,0px);--in-l:env(safe-area-inset-left,0px)}
+body.turn-cw{--in-t:env(safe-area-inset-right,0px);--in-r:env(safe-area-inset-bottom,0px);--in-b:env(safe-area-inset-left,0px);--in-l:env(safe-area-inset-top,0px)}
+body.turn-ccw{--in-t:env(safe-area-inset-left,0px);--in-r:env(safe-area-inset-top,0px);--in-b:env(safe-area-inset-right,0px);--in-l:env(safe-area-inset-bottom,0px)}
+body.turned{position:fixed;left:50%;top:50%;width:var(--app-w);height:var(--app-h);margin:0;--safe-top:var(--in-t);--top-gap:calc(var(--safe-top) + 14px)}
+body.turn-cw{transform:translate(-50%,-50%) rotate(90deg)}
+body.turn-ccw{transform:translate(-50%,-50%) rotate(-90deg)}
+body.turned .app,body.turned .shell,body.turned .amoled{height:var(--app-h)}
+
+body.wide{--scene-w:min(44%,calc(var(--app-h,100dvh) * .8));--col:calc(var(--scene-w) + 28px)}
+body.wide .app{max-width:960px;padding:0 var(--in-r) 0 var(--in-l);box-sizing:border-box}
+
+/* Care: scene on the left, name card and buttons in a column on the right */
+body.wide .screen .hangar-bay,body.wide .care-frame{left:14px;right:auto;width:var(--scene-w);top:calc(var(--in-t) + 10px);bottom:calc(10px + env(safe-area-inset-bottom))}
+body.wide .screen .hangar-bay{box-sizing:border-box}
+body.wide .care-frame{box-sizing:border-box}
+body.wide .care-top{left:var(--col);right:14px;top:calc(var(--in-t) + 10px)}
+body.wide .care-corners{left:var(--col);right:14px}
+body.wide .app:has(.amoled[data-view="care"]) .bezel-top{top:calc(var(--in-t) + 22px);left:calc(var(--in-l) + 24px)}
+body.wide .map-btn{top:calc(var(--in-t) + 20px);right:auto;left:calc(var(--scene-w) - 54px)}
+body.wide .scene-map{top:calc(var(--in-t) + 10px);right:14px;height:calc(100% - var(--in-t) - 24px)}
+
+/* Menus and lists use the width */
+body.wide .screen .lobby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;padding-top:calc(var(--in-t) + 12px)}
+body.wide .lobby-head{grid-column:1/-1}
+body.wide .picker-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.wide .settings-card{max-width:560px;max-height:94%;margin:0 auto}
+
+/* Baby mode: the tall scene stands in the middle, with softened mirror images filling the sides */
+body.wide .baby-scene .world{width:max(34cqw,80cqh)}
+body.wide .baby-scene .world.side{display:block;filter:blur(3px) brightness(.9);transform:translateX(-149.5%) scaleX(-1)}
+body.wide .baby-scene .world.side.right{transform:translateX(49.5%) scaleX(-1)}

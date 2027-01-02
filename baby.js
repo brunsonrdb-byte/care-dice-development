@@ -17,8 +17,9 @@ const babyMode = (() => {
     const family = FAMILY_SCENES[tpl.type];
     const list = family || groupedHabitats(tpl.archetype).flatMap(group => group.habitats);
     const habitat = list.find(item => item.id === state.careHabitat) || (family || CARE_HABITATS)[0];
+    const world = extra => `<div class="world ${extra}"><svg class="habitat-landscape" viewBox="${family ? '0 0 360 760' : '0 0 400 600'}" preserveAspectRatio="xMidYMax slice">${habitat.art}</svg><div class="theme-tint"></div></div>`;
     return `<div class="baby-scene habitat-${habitat.id}" ${habitat.bg ? `style="background:${habitat.bg}"` : ''}>
-        <div class="world"><svg class="habitat-landscape" viewBox="${family ? '0 0 360 760' : '0 0 400 600'}" preserveAspectRatio="xMidYMax slice">${habitat.art}</svg><div class="theme-tint"></div></div>
+        ${world('side left')}${world('side right')}${world('')}
       </div>
       <div class="baby-pet"><div class="baby-trick"><div class="baby-face">${renderCreatureSvg(tpl, false, 'loyal')}</div></div></div>`;
   }
@@ -34,11 +35,9 @@ const babyMode = (() => {
     document.querySelector('.app').inert = true;
     petEl = root.querySelector('.baby-pet');
     toyEl = root.querySelector('.baby-toy');
-    step = 0; finger = null; arrived = true;
-    pos = { x: root.clientWidth / 2, y: root.clientHeight * 0.72 };
-    target = { ...pos };
+    step = 0; finger = null;
     lastTouchAt = lastFrameAt = performance.now();
-    draw();
+    recenter();
     root.addEventListener('pointerdown', onDown);
     root.addEventListener('pointermove', onMove);
     root.addEventListener('pointerup', onUp);
@@ -66,6 +65,13 @@ const babyMode = (() => {
       if (root) wakeLock = lock;
       else lock?.release();
     } catch {}
+  }
+
+  function recenter() {
+    pos = { x: root.clientWidth / 2, y: root.clientHeight * 0.65 };
+    target = { ...pos };
+    arrived = true;
+    draw();
   }
 
   function draw() {
@@ -161,8 +167,9 @@ const babyMode = (() => {
     finger = event.pointerId;
     toyEl.textContent = TOYS[toys++ % TOYS.length];
     toyEl.classList.add('show');
-    follow(event.clientX, event.clientY);
-    burst(event.clientX, event.clientY, ['✨'], 5);
+    const at = screenRotation.local(event.clientX, event.clientY);
+    follow(at.x, at.y);
+    burst(at.x, at.y, ['✨'], 5);
     // Playing counts for the pet too, on the usual cooldown.
     if (applyPlayCare(state.bot, ClockProvider.nowEpochMs()).played) SaveStore.save(state);
   }
@@ -170,7 +177,8 @@ const babyMode = (() => {
   function onMove(event) {
     if (event.pointerId !== finger) return;
     toyEl.classList.add('show');
-    follow(event.clientX, event.clientY);
+    const at = screenRotation.local(event.clientX, event.clientY);
+    follow(at.x, at.y);
   }
 
   function onUp(event) {
@@ -201,6 +209,7 @@ const babyMode = (() => {
   const baseRender = render;
   render = () => { baseRender(); sync(); };
   document.addEventListener('visibilitychange', () => { if (root && !document.hidden) keepAwake(); });
+  window.addEventListener('resize', () => { if (root) recenter(); });
   sync();
 
   return { start };

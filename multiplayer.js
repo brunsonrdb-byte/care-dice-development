@@ -12,9 +12,11 @@ const multiplayer = (() => {
   async function publishLook() {
     const bot = state.bot;
     if (!bot?.callsignLocked) return;
-    const sig = `${bot.callsign}|${bot.templateId}|${state.careHabitat || ''}`;
+    const skin = state.diceSkin || 'rose';
+    const sig = `${bot.callsign}|${bot.templateId}|${state.careHabitat || ''}|${skin}`;
     if (sig === publishedLook) return;
     await api().setOwnLook(bot.templateId, state.careHabitat || null);
+    await Promise.resolve(api().setOwnDiceSkin?.(skin)).catch(() => {});
     publishedLook = sig;
   }
 
@@ -50,26 +52,16 @@ const multiplayer = (() => {
       if (ownCreature && !forfeiter) {
         if (result.winner_user_id === me) {
           const profile = own.battle_profile;
-          if (profile) {
-            Object.assign(state.bot, {
-              hp: clampHp(Number(profile.hp), state.bot.maxHp),
-              atkPenalty: Number(profile.atk_pen || 0), defPenalty: Number(profile.def_pen || 0),
-              disabledTiles: profile.used_tiles || state.bot.disabledTiles
-            });
-          }
+          if (profile) state.bot.hp = clampHp(Number(profile.hp), state.bot.maxHp);
           state.stats.wins += 1; state.stats.brawls += 1; state.stats.streak += 1;
           if (state.bot.loyalty >= 35) adjustXp(Number(result.winner_xp_reward || RULES.WIN_XP_REWARD), 'Duel victory');
           outcome = { title: 'Victory!', text: result.reason === 'forfeit' ? 'Your friend left the battle.' : 'You won the duel.' };
-        } else if (result.reason === 'critical_hazard') {
-          triggerPermadeath('fatal H tile');
-          // The server frees the tag with the pet; take it straight back, as it belongs to the player.
-          await Promise.resolve(api().reserveHandle?.(state.accountTag)).catch(() => {});
-          publishedLook = '';
         } else {
-          state.bot.hp = 1; state.bot.needs.repair = true;
-          state.stats.losses += 1; state.stats.brawls += 1; state.stats.streak = 0;
-          if (state.bot.loyalty >= 35) adjustXp(Number(result.loser_ko_recovery_xp || RULES.KO_XP_REWARD), 'KO recovery');
-          outcome = { title: 'Knocked out', text: 'Your creature needs some care to recover.' };
+          const hard = result.reason === 'hard_hit';
+          applyDefeat(hard, Number(result.loser_ko_recovery_xp || RULES.KO_XP_REWARD));
+          outcome = hard
+            ? { title: 'Hard hit!', text: `A rare crushing blow sent your creature home with 0 HP. -${RULES.HARD_HIT_XP_LOSS} XP.` }
+            : { title: 'Knocked out', text: 'Your creature needs some care to recover.' };
         }
       }
       SaveStore.save(state);
@@ -93,7 +85,9 @@ const multiplayer = (() => {
   }
 
   async function settleFinished() {
-    for (const match of pendingMatches.filter(m => m.status === 'completed')) {
+    // The battle on screen settles itself once its last round has played.
+    const onScreen = view === 'battle' ? battle?.serverMatchId : null;
+    for (const match of pendingMatches.filter(m => m.status === 'completed' && m.match_id !== onScreen)) {
       await settle(await CareDiceNetwork.getSnapshot(match.match_id));
     }
   }
@@ -259,5 +253,5 @@ const multiplayer = (() => {
   }
 
   setInterval(tick, 4000);
-  return { renderLobby, settle, refresh, tick, lookOf, alertCount };
+  return { renderLobby, settle, refresh, tick, lookOf, alertCount, publishLook };
 })();
