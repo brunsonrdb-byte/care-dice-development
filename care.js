@@ -104,7 +104,7 @@ function adjustXp(delta, reason) {
       bot.hp = Math.min(bot.maxHp, bot.hp + (bot.maxHp - oldMax));
       leveled = true;
     }
-    if (leveled) { toast(`LEVEL UP! LV ${bot.level} • ${bot.maxHp} HP`, 3000); log(`Level up -> LV ${bot.level}.`); }
+    if (leveled) { toast(`LEVEL UP! LV ${bot.level} • D${GameRules.dieSidesForLevel(bot.level)} • ${bot.maxHp} HP`, 3000); log(`Level up -> LV ${bot.level}.`); }
     else if (reason) log(`+${delta} XP (${reason}).`);
   } else if (delta < 0) {
     bot.xp = Math.max(0, bot.xp + delta);

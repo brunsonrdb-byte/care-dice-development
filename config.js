@@ -1,6 +1,6 @@
 const RULES = {
-  BASE_HP: 30, HP_PER_LEVEL: 8, MAX_LEVEL: 10,
-  BATTLE_DIE: 20, HARD_HIT_CHANCE: 0.01, HARD_HIT_XP_LOSS: 10,
+  BASE_HP: 30, HP_PER_LEVEL: 8, START_DIE: 10, MAX_DIE: 20, MAX_LEVEL: 10,
+  HARD_HIT_CHANCE: 0.01, HARD_HIT_XP_LOSS: 10,
   MAX_PENALTY: 4,  RECOVERY_HP_PER_MIN: 5, NEGLECT_GRACE_HOURS: 48,
   CARE_XP_REWARD: 10, REPAIR_XP_REWARD: 12, WIN_XP_REWARD: 55, KO_XP_REWARD: 15,
   MIN_SERVICE_GAP_MS: 600000, // 10 min cooldown between same-station care
@@ -12,6 +12,11 @@ const RULES = {
 
 const GameRules = {
   maxHpForLevel(lv) { return RULES.BASE_HP + Math.max(0, lv - 1) * RULES.HP_PER_LEVEL; },
+  // The care's actual die: a D10 at level 1, growing one side per level to a D20 at level 10.
+  dieSidesForLevel(lv) {
+    const clamped = Math.max(1, Math.min(RULES.MAX_LEVEL, lv));
+    return Math.min(RULES.MAX_DIE, RULES.START_DIE + Math.floor((clamped - 1) * 10 / 9));
+  },
   xpForNextLevel(lv) { return 100 + (lv - 1) * 45; },
   rollDie(sides) { return 1 + Math.floor(Math.random() * sides); },
   // The higher roll wins and the difference is the damage. A rare hard hit takes everything.

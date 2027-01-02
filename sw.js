@@ -1,4 +1,4 @@
-const CACHE_NAME = 'care-dice-shell-v30';
+const CACHE_NAME = 'care-dice-shell-v32';
 const APP_SHELL = [
   './',
   './rotate.js',

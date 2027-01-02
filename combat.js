@@ -247,7 +247,7 @@ function runBot() {
     if (battle.phase === 'confirmDefense') return resolveLocalRound();
     if (battle.phase === 'confirmAttack') battle.phase = 'defend';
     else {
-      battle.rolls[1] = GameRules.rollDie(RULES.BATTLE_DIE);
+      battle.rolls[1] = GameRules.rollDie(GameRules.dieSidesForLevel(battle.participants[1].level));
       battle.phase = battle.phase === 'attack' ? 'confirmAttack' : 'confirmDefense';
     }
     persistBattleSnapshot();
@@ -270,7 +270,7 @@ async function rollBattleDie() {
   }
   await sleep(ROLL_MS);
   if (session !== battleSessionId || !battle) return;
-  battle.rolls[0] = GameRules.rollDie(RULES.BATTLE_DIE);
+  battle.rolls[0] = GameRules.rollDie(GameRules.dieSidesForLevel(battle.participants[0].level));
   battle.phase = attacking ? 'confirmAttack' : 'confirmDefense';
   battle.rolling = null;
   busy = false;

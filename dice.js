@@ -1,4 +1,4 @@
-// The polyhedron die and its skins. A skin is only a look; every die rolls 1 to 20.
+// The polyhedron die and its skins. A skin is only a look; the die's size comes from the care's level (D10 up to D20).
 const diceSkins = (() => {
   const blossom = (x, y, r, color) => [0, 72, 144, 216, 288].map(a => `<circle cx="${x}" cy="${(y - r).toFixed(1)}" r="${(r * .8).toFixed(1)}" fill="${color}" transform="rotate(${a} ${x} ${y})"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${(r * .55).toFixed(1)}" fill="#ffd54a"/>`;
   const star = (x, y, r, color) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${color}"/>`;

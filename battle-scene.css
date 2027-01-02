@@ -59,6 +59,7 @@
 button.bt-die polygon{fill:#ffffffc2;stroke:currentColor;stroke-width:4;stroke-dasharray:9 6}
 button.bt-die text{fill:currentColor;font-size:28px;font-weight:900;text-anchor:middle}
 button.bt-die span{color:#fff}
+button.bt-die span:first-of-type{font-size:calc(var(--u)*3);letter-spacing:.06em}
 .bt-die.drop svg{animation:bt-drop .5s cubic-bezier(.3,1.5,.6,1)}
 .bt-die.tumble svg{animation:bt-spin .3s linear infinite}
 .bt-die.won svg{filter:drop-shadow(0 0 8px #ffd54a)}

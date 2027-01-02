@@ -53,7 +53,7 @@ const phoneSettings = (() => {
       <section><h3>Family</h3><button type="button" id="setBaby">🍼 Baby screen mode</button><p class="muted">Little ones can play with your pet while care is locked away. To unlock, tap the four corner dots clockwise from the top left, two times around.</p></section>
       <section><h3>My care</h3><button type="button" id="setPlace">Change place</button><button type="button" id="setRename">Rename creature</button><button type="button" id="setDrift">Falling items: ${drifting ? 'On' : 'Off'}</button></section>` : ''}
       <section><h3>Screen rotation</h3><div class="turn-row">${turns}</div></section>
-      <section><h3>Dice skin</h3><div class="skin-grid">${diceSkins.list.map(skin => `<button type="button" class="skin-chip ${diceSkinId() === skin.id ? 'selected' : ''}" data-skin="${skin.id}" aria-pressed="${diceSkinId() === skin.id}">${diceSkins.svg(20, skin.id)}<span>${skin.name}</span></button>`).join('')}</div></section>
+      <section><h3>Dice skin</h3><div class="skin-grid">${diceSkins.list.map(skin => `<button type="button" class="skin-chip ${diceSkinId() === skin.id ? 'selected' : ''}" data-skin="${skin.id}" aria-pressed="${diceSkinId() === skin.id}">${diceSkins.svg(state.bot ? GameRules.dieSidesForLevel(state.bot.level) : 10, skin.id)}<span>${skin.name}</span></button>`).join('')}</div></section>
       <section><h3>Colors</h3>${PARTS.map(colorRow).join('')}</section>
       <section><h3>Account</h3>${account}${state.bot ? '<button type="button" id="setAbandon" class="od91-destroy">Abandon Care</button>' : ''}</section>
     </div>`;

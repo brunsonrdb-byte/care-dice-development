@@ -107,7 +107,9 @@
             const prop = document.querySelector('.prop');
             prop.dispatchEvent(new Event('click', { bubbles: true }));
             test('Tapping a scene object animates it and shows its message', state.careHabitat === foxScenes[2].id && prop.classList.contains('on') && document.getElementById('toast').textContent === prop.dataset.tip);
-            test('Combat rules are unchanged', RULES.BASE_HP === 30 && RULES.HP_PER_LEVEL === 8 && RULES.BATTLE_DIE === 20 && RULES.HARD_HIT_CHANCE === 0.01);
+            test('Combat rules are unchanged', RULES.BASE_HP === 30 && RULES.HP_PER_LEVEL === 8 && RULES.START_DIE === 10 && RULES.MAX_DIE === 20 && RULES.HARD_HIT_CHANCE === 0.01);
+            test('The die grows with level', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(lv => GameRules.dieSidesForLevel(lv) === [10, 11, 12, 13, 14, 15, 16, 17, 18, 20][lv - 1]));
+            test('The die clamps outside levels 1-10', GameRules.dieSidesForLevel(0) === 10 && GameRules.dieSidesForLevel(-3) === 10 && GameRules.dieSidesForLevel(11) === 20 && GameRules.dieSidesForLevel(99) === 20);
 
             babyMode.start();
             const tap = corner => document.querySelector(corner ? '[data-corner="' + corner + '"]' : '.baby-root').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

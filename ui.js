@@ -166,7 +166,7 @@ function render() {
   const battlePlayer = isBattleActive() ? battle.participants.find(p => p.isPlayer) : null;
   const hudHpCur = battlePlayer ? Math.floor(clampHp(battlePlayer.hp, battlePlayer.maxHp)) : Math.floor(clampHp(bot.hp, bot.maxHp));
   const hudHpMax = battlePlayer ? battlePlayer.maxHp : bot.maxHp;
-  const die = RULES.BATTLE_DIE;
+  const die = GameRules.dieSidesForLevel(bot.level);
   const xpNeed = GameRules.xpForNextLevel(bot.level);
   const xpPct = bot.level >= RULES.MAX_LEVEL ? 100 : Math.min(100, Math.round((bot.xp / xpNeed) * 100));
   const shownCallsign = state.devCallsignOverride || bot.callsign;

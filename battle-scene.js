@@ -68,12 +68,12 @@ const battleScene = (() => {
     { title: 'Whose turn?', art: () => '<i class="bt-badge atk">ATK</i><i class="bt-badge def">DEF</i>',
       text: 'The big banner tells you what to do. <b>Pink ATK</b> means you attack. <b>Blue DEF</b> means you defend. A glowing flower cushion marks who’s up.' },
     { title: 'Tap your die', art: ([me]) => die('ATK', me.skin) + '➜' + die(15, me.skin),
-      text: 'When a dashed die appears, <b>tap it</b>. It drops in and rolls 1 to 20. No die to tap means you’re waiting.' },
+      text: 'When a dashed die appears, <b>tap it</b>. It drops in and rolls 1 to your die size — a D10 at level 1, up to a D20 at level 10. No die to tap means you’re waiting.' },
     { title: 'Send and answer', art: ([me]) => die(15, me.skin) + '➜<span class="got">Got it: 15</span>',
       text: 'The attacker rolls first. The defender taps <b>Got it</b>, then rolls. The attacker taps <b>Got it</b> to finish. Then you swap.' },
     { title: 'Highest roll wins', art: ([me, foe]) => die(15, me.skin) + die(7, foe.skin) + '<span class="hit">-8</span>',
       text: 'The loser takes the difference: 15 against 7 is <b>8 damage</b>. A higher defence hits back! A tie does nothing.' },
-    { title: 'Watch out!', art: ([me]) => die(20, me.skin) + '<span class="hit">1%</span>',
+    { title: 'Watch out!', art: ([me]) => die(GameRules.dieSidesForLevel(me.level), me.skin) + '<span class="hit">1%</span>',
       text: `Any damaging hit has a 1% chance to be a <b>hard hit</b>: straight to 0 HP. That pet goes home and loses ${RULES.HARD_HIT_XP_LOSS} XP.` }
   ];
 
@@ -121,16 +121,16 @@ const battleScene = (() => {
     else if (value !== null) kind = result && result.winner === index ? 'won' : 'value';
     else if (own && battleActor(battle) === 0 && (battle.phase === 'attack' || battle.phase === 'defend')) kind = 'ready';
 
-    const key = [kind, value, role, player.skin].join('|');
+    const key = [kind, value, role, player.skin, player.level].join('|');
     if (slot.dataset.key === key) return;
     const landed = slot.dataset.kind === 'tumble';
     slot.dataset.key = key;
     slot.dataset.kind = kind;
 
-    const caption = `${own ? 'YOUR' : 'THEIR'} ${role}`;
+    const caption = `${own ? 'YOUR' : 'THEIR'} ${role} D${GameRules.dieSidesForLevel(player.level)}`;
     if (kind === 'empty') slot.innerHTML = '';
     else if (kind === 'ready') {
-      slot.innerHTML = `<button type="button" class="bt-die ${role.toLowerCase()}" data-bt="roll" aria-label="Roll ${role}"><svg viewBox="0 0 100 104" aria-hidden="true"><polygon points="50,4 93,28 93,76 50,100 7,76 7,28"/><text x="50" y="62">${role}</text></svg><span>TAP TO ROLL</span></button>`;
+      slot.innerHTML = `<button type="button" class="bt-die ${role.toLowerCase()}" data-bt="roll" aria-label="Roll ${role}"><svg viewBox="0 0 100 104" aria-hidden="true"><polygon points="50,4 93,28 93,76 50,100 7,76 7,28"/><text x="50" y="62">${role}</text></svg><span>${caption}</span><span>TAP TO ROLL</span></button>`;
     } else if (kind === 'tumble') slot.innerHTML = `<div class="bt-die tumble">${diceSkins.svg('?', player.skin)}${caption}</div>`;
     else slot.innerHTML = `<div class="bt-die ${landed ? '' : 'drop'} ${kind === 'won' ? 'won' : ''}">${diceSkins.svg(value, player.skin)}${caption}: ${value}</div>`;
   }
